@@ -1,0 +1,1858 @@
+import { useState, useRef, useCallback, useEffect } from “react”;
+import {
+Home, Package, ChefHat, Calendar, Settings,
+Plus, Minus, Trash2, Camera, RefreshCw, X,
+AlertTriangle, CheckCircle, Users, Tag, ChevronRight,
+Sparkles, ArrowLeft, Info, ShoppingBag, Flame,
+UtensilsCrossed, Sun, Coffee, Moon, ShieldAlert,
+Filter, BookOpen, Refrigerator, Wheat, Egg, Milk
+} from “lucide-react”;
+
+/* ══════════════════════════════════════════════════════════════
+FOOD DATABASE  (kana前方一致 / 全食材)
+══════════════════════════════════════════════════════════════ */
+const FOOD_DB = [
+{ name:“玉ねぎ”,       kana:[“たまねぎ”,“たま”,“タマネギ”],             unit:“個”,   emoji:“🧅”, cat:“fresh”  },
+{ name:“人参”,         kana:[“にんじん”,“にん”,“ニンジン”],              unit:“本”,   emoji:“🥕”, cat:“fresh”  },
+{ name:“じゃがいも”,   kana:[“じゃが”,“じゃがいも”,“ジャガ”],            unit:“個”,   emoji:“🥔”, cat:“fresh”  },
+{ name:“キャベツ”,     kana:[“きゃべつ”,“きゃ”,“キャベツ”],              unit:“個”,   emoji:“🥬”, cat:“fresh”  },
+{ name:“ほうれん草”,   kana:[“ほうれん”,“ほうれんそう”],                  unit:“束”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“小松菜”,       kana:[“こまつ”,“こまつな”],                       unit:“束”,   emoji:“🥦”, cat:“fresh”  },
+{ name:“ブロッコリー”, kana:[“ぶろ”,“ぶろっこりー”],                     unit:“個”,   emoji:“🥦”, cat:“fresh”  },
+{ name:“トマト”,       kana:[“とまと”,“トマト”],                         unit:“個”,   emoji:“🍅”, cat:“fresh”  },
+{ name:“なす”,         kana:[“なす”,“ナス”],                            unit:“本”,   emoji:“🍆”, cat:“fresh”  },
+{ name:“ピーマン”,     kana:[“ぴーまん”,“ぴー”],                         unit:“個”,   emoji:“🫑”, cat:“fresh”  },
+{ name:“大根”,         kana:[“だいこん”,“だいこ”],                       unit:“本”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“長ねぎ”,       kana:[“ながねぎ”,“ねぎ”,“ネギ”],                  unit:“本”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“にんにく”,     kana:[“にんにく”,“にん”],                         unit:“個”,   emoji:“🧄”, cat:“fresh”  },
+{ name:“生姜”,         kana:[“しょうが”,“しょう”],                       unit:“かけ”, emoji:“🫚”, cat:“fresh”  },
+{ name:“豚肉”,         kana:[“ぶたにく”,“ぶた”,“ポーク”],                unit:“g”,    emoji:“🥩”, cat:“fresh”  },
+{ name:“鶏もも肉”,     kana:[“とりもも”,“とり”,“チキン”],                unit:“g”,    emoji:“🍗”, cat:“fresh”  },
+{ name:“鶏むね肉”,     kana:[“とりむね”,“むね”],                         unit:“g”,    emoji:“🍗”, cat:“fresh”  },
+{ name:“牛肉”,         kana:[“ぎゅうにく”,“ぎゅう”,“ビーフ”],            unit:“g”,    emoji:“🥩”, cat:“fresh”  },
+{ name:“ひき肉”,       kana:[“ひきにく”,“ひき”,“ミンチ”],                unit:“g”,    emoji:“🥩”, cat:“fresh”  },
+{ name:“鮭”,           kana:[“さけ”,“さ”,“シャケ”],                      unit:“切れ”, emoji:“🐟”, cat:“fresh”  },
+{ name:“えび”,         kana:[“えび”,“エビ”],                             unit:“g”,    emoji:“🦐”, cat:“fresh”  },
+{ name:“豆腐”,         kana:[“とうふ”,“とう”],                           unit:“丁”,   emoji:“⬜”, cat:“fresh”  },
+{ name:“卵”,           kana:[“たまご”,“たま”],                           unit:“個”,   emoji:“🥚”, cat:“fresh”  },
+{ name:“牛乳”,         kana:[“ぎゅうにゅう”,“ぎゅう”,“ミルク”],           unit:“ml”,   emoji:“🥛”, cat:“fresh”  },
+{ name:“もやし”,       kana:[“もやし”],                                  unit:“袋”,   emoji:“🌱”, cat:“fresh”  },
+{ name:“白菜”,         kana:[“はくさい”,“はくさ”],                       unit:“枚”,   emoji:“🥬”, cat:“fresh”  },
+{ name:“さつまいも”,   kana:[“さつまいも”,“さつま”],                      unit:“本”,   emoji:“🍠”, cat:“fresh”  },
+{ name:“アボカド”,     kana:[“あぼかど”,“あぼ”],                          unit:“個”,   emoji:“🥑”, cat:“fresh”  },
+{ name:“しめじ”,       kana:[“しめじ”,“シメジ”],                         unit:“袋”,   emoji:“🍄”, cat:“fresh”  },
+{ name:“豆苗”,         kana:[“とうみょう”,“とうみ”],                      unit:“袋”,   emoji:“🌱”, cat:“fresh”  },
+{ name:“小麦製品”,     kana:[“こむぎ”,“小麦”,“グルテン”],                 unit:“袋”,   emoji:“🍞”, cat:“fresh”  },
+{ name:“そば”,         kana:[“そば”,“ソバ”],                             unit:“袋”,   emoji:“🍜”, cat:“fresh”  },
+{ name:“ピーナッツ”,   kana:[“ぴーなっつ”,“ピーナツ”,“落花生”],           unit:“袋”,   emoji:“🥜”, cat:“fresh”  },
+{ name:“きゅうり”,     kana:[“きゅうり”,“キュウリ”,“きゅう”],             unit:“本”,   emoji:“🥒”, cat:“fresh”  },
+{ name:“ごぼう”,       kana:[“ごぼう”,“ゴボウ”,“牛蒡”],                   unit:“本”,   emoji:“🌾”, cat:“fresh”  },
+{ name:“椎茸”,         kana:[“しいたけ”,“シイタケ”,“しい”],               unit:“袋”,   emoji:“🍄”, cat:“fresh”  },
+{ name:“えのき”,       kana:[“えのき”,“エノキ”,“えの”],                   unit:“袋”,   emoji:“🍄”, cat:“fresh”  },
+{ name:“厚揚げ”,       kana:[“あつあげ”,“厚揚げ”,“あつ”],                 unit:“枚”,   emoji:“🟨”, cat:“fresh”  },
+{ name:“油揚げ”,       kana:[“あぶらあげ”,“油揚げ”,“あぶら”],             unit:“枚”,   emoji:“🟨”, cat:“fresh”  },
+{ name:“こんにゃく”,   kana:[“こんにゃく”,“コンニャク”,“こんに”],         unit:“枚”,   emoji:“⬛”, cat:“fresh”  },
+{ name:“長芋”,         kana:[“ながいも”,“長芋”,“ながい”],                 unit:“本”,   emoji:“🍠”, cat:“fresh”  },
+{ name:“れんこん”,     kana:[“れんこん”,“レンコン”,“蓮根”],               unit:“節”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“かぼちゃ”,     kana:[“かぼちゃ”,“カボチャ”,“南瓜”],               unit:“個”,   emoji:“🎃”, cat:“fresh”  },
+{ name:“トウモロコシ”, kana:[“とうもろこし”,“コーン”,“とうもろ”],         unit:“本”,   emoji:“🌽”, cat:“fresh”  },
+{ name:“春菊”,         kana:[“しゅんぎく”,“春菊”,“しゅんぎ”],             unit:“束”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“チンゲン菜”,   kana:[“ちんげんさい”,“チンゲン菜”,“ちんげ”],       unit:“株”,   emoji:“🥬”, cat:“fresh”  },
+{ name:“セロリ”,       kana:[“せろり”,“セロリ”],                           unit:“本”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“アスパラガス”, kana:[“あすぱら”,“アスパラ”,“アスパラガス”],       unit:“本”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“オクラ”,       kana:[“おくら”,“オクラ”],                           unit:“袋”,   emoji:“🌿”, cat:“fresh”  },
+{ name:“スナップエンドウ”,kana:[“すなっぷ”,“スナップ”,“えんどう”],        unit:“袋”,   emoji:“🫛”, cat:“fresh”  },
+{ name:“いんげん”,     kana:[“いんげん”,“インゲン”],                       unit:“袋”,   emoji:“🫛”, cat:“fresh”  },
+{ name:“豆類（大豆）”, kana:[“だいず”,“大豆”,“だいずるい”],               unit:“袋”,   emoji:“🫘”, cat:“fresh”  },
+{ name:“あさり”,       kana:[“あさり”,“アサリ”],                           unit:“パック”,emoji:“🦪”, cat:“fresh”  },
+{ name:“たら”,         kana:[“たら”,“タラ”,“鱈”],                         unit:“切れ”, emoji:“🐟”, cat:“fresh”  },
+{ name:“さば”,         kana:[“さば”,“サバ”,“鯖”],                         unit:“切れ”, emoji:“🐟”, cat:“fresh”  },
+{ name:“ツナ缶（フレッシュ）”,kana:[“つな”,“ツナ”],                       unit:“缶”,   emoji:“🐟”, cat:“fresh”  },
+{ name:“ちくわ”,       kana:[“ちくわ”,“チクワ”],                           unit:“本”,   emoji:“🍡”, cat:“fresh”  },
+{ name:“かまぼこ”,     kana:[“かまぼこ”,“カマボコ”,“かまぼ”],             unit:“本”,   emoji:“🍡”, cat:“fresh”  },
+{ name:“納豆”,         kana:[“なっとう”,“ナットウ”,“なっと”],             unit:“パック”,emoji:“🟤”, cat:“fresh”  },
+{ name:“絹豆腐”,       kana:[“きぬとうふ”,“絹豆腐”,“きぬ”],               unit:“丁”,   emoji:“⬜”, cat:“fresh”  },
+{ name:“木綿豆腐”,     kana:[“もめんとうふ”,“木綿豆腐”,“もめん”],         unit:“丁”,   emoji:“⬜”, cat:“fresh”  },
+{ name:“バナナ”,       kana:[“ばなな”,“バナナ”],                           unit:“本”,   emoji:“🍌”, cat:“fresh”  },
+{ name:“りんご”,       kana:[“りんご”,“リンゴ”,“林檎”],                   unit:“個”,   emoji:“🍎”, cat:“fresh”  },
+// 常備品
+{ name:“米”,           kana:[“こめ”,“こ”,“ごはん”],                      unit:“kg”,   emoji:“🍚”, cat:“staple” },
+{ name:“醤油”,         kana:[“しょうゆ”,“しょう”],                       unit:“本”,   emoji:“🫙”, cat:“staple”, contains:[“大豆”,“小麦”] },
+{ name:“味噌”,         kana:[“みそ”],                                    unit:“個”,   emoji:“🫙”, cat:“staple”, contains:[“大豆”,“小麦”] },
+{ name:“みりん”,       kana:[“みりん”],                                  unit:“本”,   emoji:“🫙”, cat:“staple” },
+{ name:“料理酒”,       kana:[“りょうりさけ”,“りょうり”],                  unit:“本”,   emoji:“🍶”, cat:“staple” },
+{ name:“砂糖”,         kana:[“さとう”],                                  unit:“袋”,   emoji:“🫙”, cat:“staple” },
+{ name:“塩”,           kana:[“しお”],                                    unit:“袋”,   emoji:“🧂”, cat:“staple” },
+{ name:“サラダ油”,     kana:[“さらだゆ”,“さらだ”],                        unit:“本”,   emoji:“🫙”, cat:“staple” },
+{ name:“ごま油”,       kana:[“ごまあぶら”,“ごま”],                        unit:“本”,   emoji:“🫙”, cat:“staple”, contains:[“ごま”] },
+{ name:“トマト缶”,     kana:[“とまとかん”,“とまとか”],                    unit:“缶”,   emoji:“🍅”, cat:“staple” },
+{ name:“ツナ缶”,       kana:[“つなかん”,“つな”],                         unit:“缶”,   emoji:“🐟”, cat:“staple” },
+{ name:“だしの素”,     kana:[“だしのもと”,“だし”],                        unit:“袋”,   emoji:“🫙”, cat:“staple” },
+{ name:“カレールー”,   kana:[“かれーるー”,“かれー”],                      unit:“箱”,   emoji:“🍛”, cat:“staple”, contains:[“小麦”,“乳”] },
+{ name:“パスタ”,       kana:[“ぱすた”],                                  unit:“袋”,   emoji:“🍝”, cat:“staple”, contains:[“小麦”] },
+{ name:“片栗粉”,       kana:[“かたくりこ”,“かたくり”],                    unit:“袋”,   emoji:“🫙”, cat:“staple” },
+{ name:“小麦粉”,       kana:[“こむぎこ”,“こむぎ”],                        unit:“袋”,   emoji:“🫙”, cat:“staple”, contains:[“小麦”] },
+{ name:“バター”,       kana:[“ばたー”,“バター”],                          unit:“g”,    emoji:“🧈”, cat:“staple”, contains:[“乳”] },
+{ name:“チーズ”,       kana:[“ちーず”,“チーズ”],                          unit:“枚”,   emoji:“🧀”, cat:“staple”, contains:[“乳”] },
+{ name:“生クリーム”,   kana:[“なまくりーむ”,“なまくり”],                  unit:“ml”,   emoji:“🥛”, cat:“staple”, contains:[“乳”] },
+];
+
+// よくあるアレルギー食材（クイック選択用）
+const QUICK_ALLERGENS = [
+{ name:“卵”,   emoji:“🥚”, related:[“マヨネーズ”,“卵豆腐”] },
+{ name:“牛乳”, emoji:“🥛”, related:[“バター”,“チーズ”,“生クリーム”,“カレールー”] },
+{ name:“小麦”, emoji:“🌾”, related:[“醤油”,“味噌”,“パスタ”,“小麦粉”,“片栗粉”,“カレールー”] },
+{ name:“そば”, emoji:“🍜”, related:[] },
+{ name:“えび”, emoji:“🦐”, related:[] },
+{ name:“ピーナッツ”, emoji:“🥜”, related:[] },
+];
+
+// 食材名 → 含む調味料のマッピング
+function getRelatedCondiments(excludedName) {
+const related = [];
+FOOD_DB.forEach(f => {
+if (f.contains && f.contains.some(c => c.includes(excludedName) || excludedName.includes(c))) {
+related.push(f.name);
+}
+});
+const qa = QUICK_ALLERGENS.find(a => a.name === excludedName);
+if (qa) related.push(…qa.related);
+return […new Set(related)];
+}
+
+function searchFoods(query, cat = “all”) {
+if (!query) return [];
+const q = query.toLowerCase();
+return FOOD_DB.filter(f =>
+(cat === “all” || f.cat === cat) &&
+(f.name.startsWith(query) || f.kana.some(k => k.startsWith(q)))
+).slice(0, 8);
+}
+
+/* ══════════════════════════════════════════════════════════════
+DATE / EXPIRY HELPERS
+══════════════════════════════════════════════════════════════ */
+const today    = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+const addDays  = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmt      = d => d.toISOString().split(“T”)[0];
+const daysLeft = s => Math.ceil((new Date(s) - today) / 86400000);
+const fmtDate  = d => `${d.getMonth()+1}/${d.getDate()}(${["日","月","火","水","木","金","土"][d.getDay()]})`;
+
+function sortByExpiry(items) {
+return […items].sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+}
+
+/** 除外済み食材を考慮した最も緊急な食材を返す */
+function getMostUrgent(freshItems, excludeNames = []) {
+const pool = freshItems.filter(i => daysLeft(i.expiry) >= 0 && !excludeNames.includes(i.name));
+if (!pool.length) return null;
+return pool.reduce((min, i) => new Date(i.expiry) < new Date(min.expiry) ? i : min);
+}
+
+/** 期限の早い行から優先的に差し引く */
+function deductEarliest(freshItems, name, amount) {
+let rem = amount;
+const copy = sortByExpiry(freshItems).map(i => ({ …i }));
+for (const item of copy) {
+if (item.name !== name || rem <= 0) continue;
+if (item.qty <= rem) { rem -= item.qty; item.qty = 0; }
+else { item.qty = Math.round((item.qty - rem) * 10) / 10; rem = 0; }
+}
+return copy.filter(i => i.qty > 0);
+}
+
+/* ══════════════════════════════════════════════════════════════
+CONSTANTS
+══════════════════════════════════════════════════════════════ */
+// 大人向け悩み
+const ADULT_CONCERNS = [
+{ id:“diet”,   label:“ダイエット中”, emoji:“🥗”, advice:“低カロリーな調理法（蒸し・茹で）を意識しました。油の使用は最小限に。” },
+{ id:“bulk”,   label:“増量中”,       emoji:“💪”, advice:“たんぱく質を多めに摂れる構成です。食後のプロテインも忘れずに！” },
+{ id:“anemia”, label:“貧血気味”,     emoji:“🩸”, advice:“小松菜やほうれん草で鉄分アップ！ビタミンCと同時摂取で吸収率UP。” },
+{ id:“bp”,     label:“高血圧予防”,   emoji:“❤️”, advice:“塩分控えめに。出汁をしっかり効かせると薄味でも満足感が出ます。” },
+{ id:“energy”, label:“疲労回復”,     emoji:“⚡”, advice:“豚肉のビタミンB1が疲労回復に◎。ネギや玉ねぎと合わせると吸収率アップ。” },
+];
+
+// 子ども向けステージ（離乳食 + 成長期タブ統合）
+const CHILD_STAGES = [
+{ id:“none”,       label:“なし”,         emoji:”—”,  advice: null },
+// 離乳食
+{ id:“early”,      label:“離乳食初期”,   emoji:“👶”, advice:“なめらかなペースト状に。だしで風味をつけて。塩・調味料は不要です。”,           group:“離乳食” },
+{ id:“mid”,        label:“離乳食中期”,   emoji:“👶”, advice:“豆腐ほどの固さにつぶして。7〜8mm角が目安。薄味で。”,                          group:“離乳食” },
+{ id:“late”,       label:“離乳食後期”,   emoji:“👶”, advice:“歯茎でつぶせる固さに。指でつまめるサイズに切り分けると練習に。”,               group:“離乳食” },
+{ id:“final”,      label:“離乳食完了期”, emoji:“🍼”, advice:“幼児食へ移行中。大人の取り分けから少量ずつ。刺激物・塩分は控えめに。”,        group:“離乳食” },
+// 成長期
+{ id:“toddler”,    label:“幼児食”,       emoji:“🧒”, advice:“辛みを抜き、食べやすい大きさに切って。噛む練習にもなる食感を意識して！”,      group:“成長期” },
+{ id:“growing”,    label:“育ち盛り栄養”, emoji:“🌱”, advice:“カルシウム（乳製品・小魚）とたんぱく質をしっかり摂れる構成です。成長を応援！”, group:“成長期” },
+{ id:“iron_kid”,   label:“鉄分強化”,     emoji:“🩸”, advice:“赤身肉・ほうれん草・小松菜が鉄分豊富です。ビタミンCと組み合わせると吸収率アップ！”, group:“成長期” },
+{ id:“brain”,      label:“脳育て”,       emoji:“🧠”, advice:“青魚（DHA）・卵（コリン）・大豆がおすすめ。集中力アップに◎”,                 group:“成長期” },
+];
+
+const GENRES = [“和”, “洋”, “中”, “エスニック”];
+const GENRE_STYLES = {
+和:        [“煮込み”,“炒め物”,“焼き”,“汁物”,“炊き込み”,“和え物”],
+洋:        [“グラタン”,“スープ”,“ソテー”,“炒め”,“煮込み”,“オーブン焼き”],
+中:        [“炒め”,“蒸し料理”,“スープ”,“麻婆風”,“和え物”,“揚げ物”],
+エスニック: [“カレー”,“炒め”,“スープ”,“和え物”,“揚げ物”,“蒸し”],
+};
+const GENRE_COLORS = {
+和:“from-rose-400 to-orange-300”, 洋:“from-amber-400 to-yellow-300”,
+中:“from-red-500 to-pink-400”,    エスニック:“from-green-500 to-teal-400”,
+};
+const GENRE_EMOJI = { 和:“🍱”, 洋:“🍝”, 中:“🥢”, エスニック:“🌶️” };
+const MEAL_SLOTS  = [“朝”,“昼”,“晩”];
+const SLOT_ICON   = { 朝:Coffee, 昼:Sun, 晩:Moon };
+
+const INIT_FRESH = [
+{ id:1, name:“玉ねぎ”,    qty:3,   unit:“個”, expiry:fmt(addDays(today,7)),  emoji:“🧅” },
+{ id:2, name:“キャベツ”,  qty:1,   unit:“個”, expiry:fmt(addDays(today,1)),  emoji:“🥬” },
+{ id:3, name:“キャベツ”,  qty:1,   unit:“個”, expiry:fmt(addDays(today,6)),  emoji:“🥬” },
+{ id:4, name:“鶏もも肉”,  qty:400, unit:“g”,  expiry:fmt(addDays(today,2)),  emoji:“🍗” },
+{ id:5, name:“じゃがいも”,qty:4,   unit:“個”, expiry:fmt(addDays(today,14)), emoji:“🥔” },
+{ id:6, name:“卵”,        qty:6,   unit:“個”, expiry:fmt(addDays(today,10)), emoji:“🥚” },
+{ id:7, name:“ほうれん草”,qty:1,   unit:“束”, expiry:fmt(addDays(today,1)),  emoji:“🌿” },
+{ id:8, name:“人参”,      qty:2,   unit:“本”, expiry:fmt(addDays(today,5)),  emoji:“🥕” },
+];
+const INIT_STAPLE = [
+{ id:101, name:“米”,       qty:2, unit:“kg”, emoji:“🍚”, note:”” },
+{ id:102, name:“醤油”,     qty:1, unit:“本”, emoji:“🫙”, note:”” },
+{ id:103, name:“味噌”,     qty:1, unit:“個”, emoji:“🫙”, note:”” },
+{ id:104, name:“サラダ油”, qty:1, unit:“本”, emoji:“🫙”, note:”” },
+{ id:105, name:“だしの素”, qty:1, unit:“袋”, emoji:“🫙”, note:”” },
+];
+
+/* ══════════════════════════════════════════════════════════════
+HOOK
+══════════════════════════════════════════════════════════════ */
+function useLS(key, init) {
+const [val, setVal] = useState(() => {
+try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init; } catch { return init; }
+});
+const save = useCallback(v => {
+setVal(prev => {
+const next = typeof v === “function” ? v(prev) : v;
+try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+return next;
+});
+}, [key]);
+return [val, save];
+}
+
+/* ══════════════════════════════════════════════════════════════
+SHARED UI
+══════════════════════════════════════════════════════════════ */
+function ExpiryBadge({ expiry }) {
+const d = daysLeft(expiry);
+if (d < 0)   return <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-500 font-bold">期限切れ</span>;
+if (d === 0)  return <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500 text-white font-black animate-pulse">🚨今日まで</span>;
+if (d === 1)  return <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-black animate-pulse">⚠️明日まで</span>;
+if (d <= 3)   return <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-100 text-orange-600 font-semibold">残{d}日</span>;
+if (d <= 5)   return <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-600 font-semibold">残{d}日</span>;
+return <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-600 font-semibold">残{d}日</span>;
+}
+
+function ConfirmModal({ show, title, message, onOk, onCancel }) {
+if (!show) return null;
+return (
+<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+<div className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+<h3 className="text-lg font-bold text-gray-800 mb-2">{title}</h3>
+<p className="text-sm text-gray-600 mb-6 leading-relaxed">{message}</p>
+<div className="flex gap-3">
+<button onClick={onCancel} className="flex-1 py-3 rounded-2xl border-2 border-gray-200 text-gray-600 font-semibold text-sm">キャンセル</button>
+<button onClick={onOk}    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 text-white font-bold text-sm">OK</button>
+</div>
+</div>
+</div>
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+★ INLINE DEDUCT  — 常時表示の数量削減UI
+══════════════════════════════════════════════════════════════ */
+function InlineDeduct({ item, onDeduct, onRemove }) {
+const [amount, setAmount] = useState(””);
+const [flash,  setFlash]  = useState(null); // “ok” | “gone”
+
+const isWeight  = [“g”,“kg”,“ml”].includes(item.unit);
+const quickList = isWeight ? [50,100,200] : [0.5,1,2];
+const stepVal   = isWeight ? 10 : 0.1;
+
+const applyDeduct = val => {
+if (isNaN(val) || val <= 0) return;
+const next = Math.round((item.qty - val) * 100) / 100;
+if (next <= 0) {
+setFlash(“gone”);
+setTimeout(() => onRemove(item.id), 650);
+} else {
+onDeduct(item.id, next);
+setFlash(“ok”);
+setTimeout(() => setFlash(null), 900);
+}
+setAmount(””);
+};
+
+return (
+<div className={`flex flex-col gap-1 min-w-0 ${flash==="gone"?"opacity-30 pointer-events-none":""}`}>
+{/* クイックボタン */}
+<div className="flex gap-1 justify-end">
+{quickList.map(q => (
+<button key={q} onClick={() => applyDeduct(q)}
+className={`text-[11px] font-bold px-1.5 py-0.5 rounded-lg whitespace-nowrap transition-colors ${flash==="ok" ? "bg-green-100 text-green-600" : "bg-orange-100 text-orange-600"}`}>
+-{q}
+</button>
+))}
+</div>
+{/* 入力 + 使用 */}
+<div className="flex gap-1 items-center">
+<input
+type=“number” min={stepVal} step={stepVal} value={amount}
+onChange={e => setAmount(e.target.value)}
+onKeyDown={e => e.key === “Enter” && applyDeduct(parseFloat(amount))}
+placeholder={item.unit}
+className=“w-12 border border-gray-200 rounded-lg px-1 py-0.5 text-[11px] text-center focus:outline-none focus:border-orange-400”
+/>
+<button
+onClick={() => applyDeduct(parseFloat(amount))}
+disabled={!amount || parseFloat(amount) <= 0}
+className=“text-[11px] font-bold bg-gradient-to-r from-orange-400 to-amber-400 text-white px-2 py-0.5 rounded-lg disabled:opacity-40 whitespace-nowrap”>
+使用
+</button>
+</div>
+{flash===“ok”   && <p className="text-[9px] text-green-600 font-bold text-right">✓ 更新</p>}
+{flash===“gone” && <p className="text-[9px] text-red-500 font-bold text-right">削除中…</p>}
+</div>
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+SMART ADD FORM
+══════════════════════════════════════════════════════════════ */
+function SmartAddForm({ cat, onAdd, onClose }) {
+const [query,    setQuery]    = useState(””);
+const [qty,      setQty]      = useState(“1”);
+const [unit,     setUnit]     = useState(“個”);
+const [expiry,   setExpiry]   = useState(fmt(addDays(today, 7)));
+const [note,     setNote]     = useState(””);
+const [selected, setSelected] = useState(null);
+const inputRef = useRef(null);
+const fileRef  = useRef(null);
+const isFresh  = cat === “fresh”;
+
+useEffect(() => { setTimeout(() => inputRef.current?.focus(), 80); }, []);
+
+const sugs = searchFoods(query, cat);
+const showSugs = query.length > 0 && !selected && sugs.length > 0;
+const pickSug  = f => { setSelected(f); setQuery(f.name); setUnit(f.unit); };
+
+const handleAdd = () => {
+const name = query.trim();
+if (!name || !qty) return;
+const fd = selected || FOOD_DB.find(f => f.name === name);
+onAdd({ id: Date.now()+Math.random(), name, qty:Number(qty), unit, emoji:fd?.emoji||“🍽️”,
+…(isFresh ? { expiry } : { note }) });
+onClose();
+};
+
+const handleFile = e => {
+const file = e.target.files?.[0]; if (!file) return;
+onAdd({ id:Date.now(),   name:“ニンジン”, qty:2,   unit:“本”, emoji:“🥕”, …(isFresh?{expiry:fmt(addDays(today,4))}:{note:””}) });
+onAdd({ id:Date.now()+1, name:“豚肉”,     qty:200, unit:“g”,  emoji:“🥩”, …(isFresh?{expiry:fmt(addDays(today,2))}:{note:””}) });
+if (e.target) e.target.value = “”;
+onClose();
+};
+
+return (
+<div className="bg-white border-2 border-orange-200 rounded-3xl p-4 space-y-3 shadow-lg">
+<div className="flex items-center justify-between">
+<h3 className="font-bold text-gray-700">{isFresh ? “生鮮食材を追加” : “常備品を追加”}</h3>
+<button onClick={onClose} className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center"><X size={13} className="text-gray-500"/></button>
+</div>
+<button onClick={() => fileRef.current?.click()} className=“flex items-center gap-1.5 text-xs bg-violet-50 border border-violet-200 text-violet-600 px-3 py-2 rounded-xl font-medium”>
+<Camera size={13}/> 写真で追加
+</button>
+<input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile}/>
+<div>
+<div className={`flex items-center gap-2 border-2 rounded-xl px-3 py-2.5 ${selected?"border-green-400 bg-green-50":"border-gray-200 focus-within:border-orange-400"}`}>
+<svg xmlns=“http://www.w3.org/2000/svg” width=“13” height=“13” viewBox=“0 0 24 24” fill=“none” stroke={selected?”#22c55e”:”#9ca3af”} strokeWidth=“2” strokeLinecap=“round” strokeLinejoin=“round”><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+<input ref={inputRef} className=“flex-1 text-sm focus:outline-none bg-transparent” placeholder=“食材名（例：たまねぎ）” value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);}}/>
+{query && <button onClick={()=>{setQuery(””);setSelected(null);}}><X size={12} className="text-gray-400"/></button>}
+</div>
+{showSugs && (
+<div className="mt-2 flex flex-wrap gap-1.5">
+{sugs.map(f => (
+<button key={f.name} onClick={() => pickSug(f)} className=“text-xs bg-orange-50 border border-orange-200 text-orange-700 px-2.5 py-1.5 rounded-xl font-medium flex items-center gap-1”>
+{f.emoji} {f.name}
+</button>
+))}
+</div>
+)}
+{selected && (
+<div className="mt-2 flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-xl px-3 py-2">
+<CheckCircle size={11} className="text-green-500 flex-shrink-0"/>
+<span className="font-medium">{selected.emoji} {selected.name}</span>
+<button onClick={()=>{setSelected(null);setQuery(””);}} className=“ml-auto”><X size={11} className="text-green-400"/></button>
+</div>
+)}
+{query && sugs.length===0 && !selected && <p className="text-[10px] text-gray-400 mt-1 pl-1">候補なし — このまま追加できます</p>}
+</div>
+<div className="flex gap-2">
+<input type=“number” min=“0” step=“0.5” className=“flex-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400” placeholder=“数量” value={qty} onChange={e=>setQty(e.target.value)}/>
+<select className=“w-[90px] border border-gray-200 rounded-xl px-2 py-2.5 text-sm” value={unit} onChange={e=>setUnit(e.target.value)}>
+{[“個”,“本”,“袋”,“g”,“kg”,“枚”,“束”,“缶”,“丁”,“パック”,“ml”,“大さじ”,“かけ”,“切れ”,“箱”].map(u=><option key={u}>{u}</option>)}
+</select>
+</div>
+{isFresh ? (
+<div>
+<label className="text-xs text-gray-500 mb-1 block">消費期限 <span className="text-orange-400">（同じ食材でも期限が違えば別管理）</span></label>
+<input type=“date” className=“w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none” value={expiry} onChange={e=>setExpiry(e.target.value)}/>
+</div>
+) : (
+<input type=“text” className=“w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none” placeholder=“メモ（残り少なめ 等）” value={note} onChange={e=>setNote(e.target.value)}/>
+)}
+<div className="flex gap-2">
+<button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold">キャンセル</button>
+<button onClick={handleAdd} disabled={!query.trim()||!qty} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-orange-400 to-amber-400 text-white text-sm font-bold disabled:opacity-50">追加する</button>
+</div>
+</div>
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+HOME
+══════════════════════════════════════════════════════════════ */
+function HomeScreen({ fresh, staple, schedule, onNavigate }) {
+const urgent   = fresh.filter(i => { const d=daysLeft(i.expiry); return d>=0&&d<=1; });
+const expiring = fresh.filter(i => { const d=daysLeft(i.expiry); return d>=0&&d<=3; });
+const scheduled = Object.values(schedule).filter(Boolean).length;
+return (
+<div className="p-4 space-y-5">
+<div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-300 p-6 shadow-lg">
+<div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -translate-y-12 translate-x-12"/>
+<div className="absolute bottom-0 left-0 w-28 h-28 bg-white/10 rounded-full translate-y-10 -translate-x-10"/>
+<p className="text-white/80 text-sm font-medium mb-1 relative">今日の献立、まだ決まってない？</p>
+<h2 className="text-white text-2xl font-black leading-tight mb-4 relative">在庫から<br/>AIがご提案✨</h2>
+<button onClick={()=>onNavigate(“menu”)} className=“relative bg-white text-orange-500 font-bold text-sm px-5 py-2.5 rounded-2xl shadow-md active:scale-95”>
+献立を考える →
+</button>
+</div>
+<div className="grid grid-cols-4 gap-2">
+{[
+{ label:“生鮮”,   val:fresh.length,    unit:“品”, icon:ShoppingBag,  color:“text-orange-500”, bg:“bg-orange-50” },
+{ label:“常備品”, val:staple.length,   unit:“品”, icon:BookOpen,     color:“text-amber-600”,  bg:“bg-amber-50”  },
+{ label:“要注意”, val:urgent.length,   unit:“件”, icon:AlertTriangle,color:“text-red-500”,    bg:“bg-red-50”    },
+{ label:“予定”,   val:scheduled,        unit:“件”, icon:Calendar,     color:“text-blue-500”,   bg:“bg-blue-50”   },
+].map(({ label, val, unit, icon:Icon, color, bg }) => (
+<div key={label} className={`${bg} rounded-2xl p-2.5 text-center`}>
+<Icon size={16} className={`${color} mx-auto mb-1`}/>
+<div className={`text-xl font-black ${color}`}>{val}<span className="text-[10px] font-normal">{unit}</span></div>
+<div className="text-[10px] text-gray-500 mt-0.5">{label}</div>
+</div>
+))}
+</div>
+{urgent.length > 0 && (
+<div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4">
+<div className="flex items-center gap-2 mb-2"><span className="text-lg">🚨</span><span className="text-sm font-black text-red-700">今日・明日が期限！すぐに使って</span></div>
+<div className="flex flex-wrap gap-2 mb-3">{urgent.map(i=><span key={i.id} className="text-xs bg-red-100 text-red-700 px-3 py-1.5 rounded-full font-bold border border-red-200">{i.emoji} {i.name}（{daysLeft(i.expiry)===0?“今日”:“明日”}まで）</span>)}</div>
+<button onClick={()=>onNavigate(“menu”)} className=“w-full py-2.5 rounded-xl bg-red-500 text-white font-bold text-sm active:scale-95 flex items-center justify-center gap-2”><ChefHat size={14}/> 期限優先でレシピを提案してもらう</button>
+</div>
+)}
+{expiring.length>0 && urgent.length===0 && (
+<div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+<div className="flex items-center gap-2 mb-2"><AlertTriangle size={14} className="text-amber-500"/><span className="text-sm font-bold text-amber-700">3日以内に期限が来る食材があります</span></div>
+<div className="flex flex-wrap gap-2">{expiring.map(i=><span key={i.id} className="text-xs bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-medium">{i.emoji} {i.name}（残{daysLeft(i.expiry)}日）</span>)}</div>
+</div>
+)}
+<div>
+<h3 className="text-xs font-bold text-gray-400 mb-3 tracking-widest uppercase">クイックアクション</h3>
+<div className="grid grid-cols-2 gap-3">
+{[
+{ label:“在庫を管理”, icon:Package,  tab:“inventory”, color:“from-blue-400 to-cyan-400”     },
+{ label:“献立を作る”, icon:ChefHat,   tab:“menu”,      color:“from-orange-400 to-amber-400”  },
+{ label:“予定を確認”, icon:Calendar,  tab:“schedule”,  color:“from-green-400 to-teal-400”    },
+{ label:“家族設定”,   icon:Settings,  tab:“settings”,  color:“from-purple-400 to-violet-400” },
+].map(({ label, icon:Icon, tab, color }) => (
+<button key={tab} onClick={()=>onNavigate(tab)} className={`bg-gradient-to-br ${color} rounded-2xl p-4 flex items-center gap-3 shadow-md active:scale-95`}>
+<Icon size={20} className="text-white"/><span className="text-white font-bold text-sm">{label}</span>
+</button>
+))}
+</div>
+</div>
+</div>
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+INVENTORY  ★ 常時表示 InlineDeduct
+══════════════════════════════════════════════════════════════ */
+function InventoryScreen({ fresh, setFresh, staple, setStaple }) {
+const [activeTab, setActiveTab] = useState(“fresh”);
+const [showAdd,   setShowAdd]   = useState(false);
+
+const addItem = item => {
+if (activeTab===“fresh”) setFresh(prev => […prev, item]);
+else setStaple(prev => […prev, item]);
+};
+const removeItem = id => {
+if (activeTab===“fresh”) setFresh(prev => prev.filter(i=>i.id!==id));
+else setStaple(prev => prev.filter(i=>i.id!==id));
+};
+const deductItem = (id, newQty) => {
+const upd = prev => newQty<=0 ? prev.filter(i=>i.id!==id) : prev.map(i=>i.id===id?{…i,qty:newQty}:i);
+if (activeTab===“fresh”) setFresh(upd); else setStaple(upd);
+};
+
+const displayItems = activeTab===“fresh” ? sortByExpiry(fresh) : staple;
+const urgentFresh  = fresh.filter(i => daysLeft(i.expiry)<=1 && daysLeft(i.expiry)>=0);
+
+return (
+<div className="p-4 space-y-4">
+<div className="flex items-center justify-between">
+<h2 className="text-xl font-black text-gray-800">在庫管理</h2>
+<button onClick={()=>setShowAdd(true)} className=“flex items-center gap-1.5 bg-gradient-to-r from-orange-400 to-amber-400 text-white text-sm font-bold px-4 py-2 rounded-2xl shadow-md active:scale-95”>
+<Plus size={14}/> 追加
+</button>
+</div>
+<div className="flex bg-gray-100 rounded-2xl p-1 gap-1">
+{[{id:“fresh”,label:“🥕 生鮮・在庫”,count:fresh.length},{id:“staple”,label:“🫙 常備品”,count:staple.length}].map(t=>(
+<button key={t.id} onClick={()=>{setActiveTab(t.id);setShowAdd(false);}}
+className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab===t.id?"bg-white text-orange-500 shadow-sm":"text-gray-500"}`}>
+{t.label} <span className="text-xs opacity-70">({t.count})</span>
+</button>
+))}
+</div>
+{activeTab===“fresh” && urgentFresh.length>0 && (
+<div className="bg-red-50 border-2 border-red-300 rounded-2xl p-3 flex items-center gap-2">
+<span className="text-base">🚨</span>
+<p className="text-xs text-red-700 font-bold">今日・明日が期限の食材が <span className="text-red-500 text-sm">{urgentFresh.length}</span> 件あります。</p>
+</div>
+)}
+{activeTab===“fresh” && !showAdd && (
+<p className="text-[10px] text-gray-400 flex items-center gap-1"><Info size={10} className="flex-shrink-0"/>右側のボタンで即時削減。期限が近い順に表示。</p>
+)}
+{showAdd && <SmartAddForm cat={activeTab} onAdd={addItem} onClose={()=>setShowAdd(false)}/>}
+<div className="space-y-2">
+{displayItems.map(item => {
+const isFr  = activeTab===“fresh”;
+const d     = isFr ? daysLeft(item.expiry) : 99;
+const isUrg = isFr && d<=1 && d>=0;
+const isWrn = isFr && d>1  && d<=3;
+const isExp = isFr && d<0;
+return (
+<div key={item.id} className={`rounded-2xl border shadow-sm overflow-hidden ${isUrg?"border-red-300 bg-red-50":isWrn?"border-orange-200 bg-orange-50/40":isExp?"border-gray-200 bg-gray-100 opacity-60":"border-gray-100 bg-white"}`}>
+{isUrg && (
+<div className="bg-red-500 px-3 py-1 flex items-center gap-1.5">
+<AlertTriangle size={11} className="text-white"/>
+<span className="text-white text-[10px] font-black">⚡ 今すぐ使って！期限が迫っています</span>
+</div>
+)}
+{/* ★ 3カラム: 絵文字 | 食材情報 | 削減UI + 削除 */}
+<div className="flex items-center gap-2 px-3 py-2.5">
+<div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${isUrg?"bg-red-100":isWrn?"bg-orange-100":"bg-orange-50"}`}>
+{item.emoji||“🍽️”}
+</div>
+<div className="flex-1 min-w-0">
+<div className="flex items-center gap-1.5 flex-wrap">
+<span className={`font-bold text-sm ${isUrg?"text-red-700":isExp?"text-gray-400":"text-gray-800"}`}>{item.name}</span>
+{isFr && <ExpiryBadge expiry={item.expiry}/>}
+{!isFr && item.note && <span className="text-[10px] bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full">{item.note}</span>}
+</div>
+<span className={`text-sm font-black block ${isUrg?"text-red-600":isExp?"text-gray-400":"text-orange-500"}`}>
+{item.qty}<span className="text-xs font-normal text-gray-400 ml-0.5">{item.unit}</span>
+</span>
+{isFr && <span className="text-[10px] text-gray-400">{item.expiry}</span>}
+</div>
+{/* ★ 常時表示削減UI */}
+<div className="flex-shrink-0">
+<InlineDeduct item={item} onDeduct={deductItem} onRemove={removeItem}/>
+</div>
+<button onClick={()=>removeItem(item.id)} className=“w-8 h-8 rounded-full bg-white/80 flex items-center justify-center active:bg-red-100 flex-shrink-0 shadow-sm ml-0.5”>
+<Trash2 size={13} className="text-gray-400"/>
+</button>
+</div>
+</div>
+);
+})}
+{displayItems.length===0 && (
+<div className="text-center py-12 text-gray-400"><ShoppingBag size={40} className="mx-auto mb-3 opacity-30"/><p className="text-sm">食材を追加してください</p></div>
+)}
+</div>
+</div>
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+★ ALLERGEN EXCLUDE PANEL  (全食材対象 + 調味料連動)
+══════════════════════════════════════════════════════════════ */
+function AllergenPanel({ excludeNames, setExcludeNames, excludeCondiments, setExcludeCondiments }) {
+const [query,      setQuery]      = useState(””);
+const [showSearch, setShowSearch] = useState(false);
+const inputRef = useRef(null);
+
+const toggle = name => setExcludeNames(prev => prev.includes(name) ? prev.filter(n=>n!==name) : […prev, name]);
+
+const searchResults = query.length > 0
+? FOOD_DB.filter(f => f.name.startsWith(query) || f.kana.some(k=>k.startsWith(query.toLowerCase()))).slice(0,8)
+: [];
+
+const addFromSearch = name => {
+if (!excludeNames.includes(name)) setExcludeNames(prev=>[…prev, name]);
+setQuery(””); setShowSearch(false);
+};
+
+// 現在の除外食材から連動する調味料を計算
+const condimentsAffected = […new Set(excludeNames.flatMap(n => getRelatedCondiments(n)))].filter(c => !excludeNames.includes(c));
+
+return (
+<div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+{/* ヘッダー */}
+<div className="px-4 py-3 border-b border-gray-100">
+<div className="flex items-center gap-2">
+<div className={`w-7 h-7 rounded-xl flex items-center justify-center ${excludeNames.length>0?"bg-red-100":"bg-gray-100"}`}>
+<ShieldAlert size={14} className={excludeNames.length>0?“text-red-500”:“text-gray-400”}/>
+</div>
+<div className="flex-1">
+<p className="text-sm font-bold text-gray-800">除外食材（アレルギー・苦手）</p>
+<p className="text-[10px] text-gray-400">除外した食材を使わない献立のみ提案</p>
+</div>
+{excludeNames.length>0 && <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">{excludeNames.length}件</span>}
+</div>
+</div>
+
+```
+  <div className="p-3 space-y-3">
+    {/* ★ クイック選択タブ（よくあるアレルゲン） */}
+    <div>
+      <p className="text-[10px] text-gray-400 mb-1.5 font-medium">よくあるアレルギー食材</p>
+      <div className="flex flex-wrap gap-1.5">
+        {QUICK_ALLERGENS.map(a => {
+          const checked = excludeNames.includes(a.name);
+          return (
+            <button key={a.name} onClick={()=>toggle(a.name)}
+              className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-xl border font-medium transition-all active:scale-95
+                ${checked ? "border-red-400 bg-red-50 text-red-700" : "border-gray-200 bg-gray-50 text-gray-600"}`}>
+              <span>{a.emoji}</span>{a.name}
+              {checked && <X size={10} className="text-red-500"/>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    {/* ★ 手動検索追加 */}
+    <div>
+      <button onClick={()=>{setShowSearch(v=>!v); setTimeout(()=>inputRef.current?.focus(),80);}}
+        className="flex items-center gap-1.5 text-xs text-orange-500 font-bold border border-orange-200 bg-orange-50 px-3 py-1.5 rounded-xl">
+        <Plus size={11}/> その他の食材を検索して追加
+      </button>
+      {showSearch && (
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 focus-within:border-orange-400">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input ref={inputRef} className="flex-1 text-xs focus:outline-none" placeholder="食材名を入力（例：そば）" value={query} onChange={e=>setQuery(e.target.value)}/>
+            {query && <button onClick={()=>setQuery("")}><X size={11} className="text-gray-400"/></button>}
+          </div>
+          {searchResults.length>0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {searchResults.map(f=>(
+                <button key={f.name} onClick={()=>addFromSearch(f.name)}
+                  className="text-xs bg-orange-50 border border-orange-200 text-orange-700 px-2.5 py-1.5 rounded-xl font-medium flex items-center gap-1">
+                  {f.emoji} {f.name} <Plus size={10}/>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+
+    {/* ★ 調味料連動チェックボックス */}
+    {condimentsAffected.length > 0 && (
+      <div className={`rounded-xl p-3 border ${excludeCondiments?"border-red-200 bg-red-50":"border-gray-200 bg-gray-50"}`}>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input type="checkbox" checked={excludeCondiments} onChange={e=>setExcludeCondiments(e.target.checked)}
+            className="mt-0.5 accent-orange-500"/>
+          <div>
+            <p className="text-xs font-bold text-gray-700">含む調味料も除外する</p>
+            <p className="text-[10px] text-gray-500 mt-0.5">
+              {condimentsAffected.slice(0,4).map(c=>`【${c}】`).join("")}{condimentsAffected.length>4?`他${condimentsAffected.length-4}品`:""}
+            </p>
+          </div>
+        </label>
+      </div>
+    )}
+
+    {/* 選択済みタグ */}
+    {excludeNames.length > 0 && (
+      <div className="flex flex-wrap gap-1.5 pt-1">
+        {excludeNames.map(n => {
+          const fd = FOOD_DB.find(f=>f.name===n)||{emoji:"🍽️"};
+          return (
+            <span key={n} className="flex items-center gap-1 text-xs bg-red-100 text-red-700 px-2 py-1 rounded-lg font-medium">
+              {fd.emoji} {n}
+              <button onClick={()=>toggle(n)}><X size={9}/></button>
+            </span>
+          );
+        })}
+        <button onClick={()=>setExcludeNames([])} className="text-[10px] text-gray-400 underline self-center ml-1">全解除</button>
+      </div>
+    )}
+  </div>
+</div>
+```
+
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+★ RECIPE GENERATION  (在庫のみモード対応 + 除外連動)
+══════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════
+★ COOKING METHOD ENGINE
+調理法ごとに「工程」「切り方」「火加減」「取り分け」を定義
+══════════════════════════════════════════════════════════════ */
+
+/** キーワード/スタイル名から調理法タイプを判定 */
+function detectCookingMethod(styleName, keyword) {
+const t = ((styleName||””) + “ “ + (keyword||””)).toLowerCase();
+if (/煮込|肉じゃが|おでん|炊|煮物|ポトフ|シチュー/.test(t))      return “simmer”;
+if (/炒め|チャーハン|焼き飯|野菜炒め|スタ/.test(t))             return “stirfry”;
+if (/蒸し|茶碗蒸し|スチーム/.test(t))                           return “steam”;
+if (/揚げ|フライ|天ぷら|唐揚|カツ/.test(t))                     return “deepfry”;
+if (/グラタン|オーブン|ロースト/.test(t))                        return “bake”;
+if (/焼き|ソテー|グリル|ムニエル/.test(t))                      return “grill”;
+if (/スープ|汁|ポタージュ|みそ汁|味噌汁/.test(t))               return “soup”;
+return “default”;
+}
+
+/** 食材の代表的な切り方を返す */
+function getCutStyle(name) {
+const map = {
+“人参”:“乱切り（3〜4cm幅）”,“じゃがいも”:“一口大（4cm角）”,
+“かぼちゃ”:“くし形切り（2cm幅）”,“大根”:“いちょう切り（1.5cm厚）”,
+“玉ねぎ”:“くし形切り（1cm幅）”,“キャベツ”:“ざく切り（4cm角）”,
+“白菜”:“ざく切り（3cm幅）”,“長ねぎ”:“斜め切り（2cm幅）”,
+“ほうれん草”:“3cm長さに切る”,“小松菜”:“3cm長さに切る”,
+“なす”:“乱切り（2cm幅）”,“ピーマン”:“細切り（5mm幅）”,
+“もやし”:“そのまま使用”,“豆腐”:“2cm角のサイコロ切り”,
+“厚揚げ”:“1.5cm幅の薄切り”,“こんにゃく”:“スプーンでちぎる”,
+“れんこん”:“輪切り（5mm厚）→水にさらす”,
+“ごぼう”:“ささがき（水にさらしてアク抜き）”,
+“豚肉”:“3cm幅のそぎ切り”,“鶏もも肉”:“3〜4cmの一口大”,
+“鶏むね肉”:“そぎ切り（繊維を断つ方向）”,“牛肉”:“食べやすい大きさ”,
+“ひき肉”:“そのまま使用”,“鮭”:“3等分に切る”,
+“えび”:“背わたを取り除く”,“きゅうり”:“輪切りまたは乱切り”,
+“椎茸”:“石づきを切り薄切り”,“しめじ”:“ほぐす”,
+“えのき”:“根元を切りほぐす”,
+};
+return map[name] || null;
+}
+
+/** 調理法に対応した3ステップレシピを生成する */
+function buildSteps(method, mainItem, subItems, condiment, genre) {
+const mainName = mainItem?.name || (subItems[0]?.name) || “食材”;
+const subs     = (subItems||[]).slice(0,2);
+const mainCut  = mainItem ? (getCutStyle(mainItem.name)||“食べやすい大きさ（2〜3cm）”) : “適当な大きさ”;
+const subCutTxt = subs.map(i=>`${i.name}は${getCutStyle(i.name)||"食べやすい大きさ"}`).join(”、”);
+
+switch (method) {
+case “simmer”: return { cookingMethod:“simmer”, steps:[
+`【下準備】${mainName}は${mainCut}に切る。${subCutTxt}。鍋に水300ml・だしの素小さじ1を合わせておく。`,
+`【煮込み】鍋を中火にかけ${mainName}と根菜類を入れて5分煮る。柔らかくなったら残りの食材を加え、落し蓋をして弱火で10〜15分じっくり煮込む。`,
+`【味付け・仕上げ】${condiment}大さじ2・みりん大さじ1を加えて弱火で3分煮る。煮汁が1/3になったら火を止め、余熱で5分なじませて完成。`,
+]};
+case “stirfry”: return { cookingMethod:“stirfry”, steps:[
+`【下準備】${mainName}は${mainCut}に切る。${subCutTxt}。野菜の水気をしっかり拭き取る（油ハネ防止）。`,
+`【強火炒め】フライパンを強火でよく熱し、油大さじ1.5を入れて煙が出るまで温める。${mainName}を入れて動かさず30秒焼き色を付け、残りの食材を加えて全体に油をなじませる。`,
+`【調味・仕上げ】フライパンの端を空けて${condiment}を加え、香りが立ったら全体を素早く混ぜる。塩・こしょうで味を整え、強火のまま水分を飛ばして完成。`,
+]};
+case “steam”: return { cookingMethod:“steam”, steps:[
+`【下準備】${mainName}は${mainCut}に切る。${subCutTxt}。蒸し器または蓋つきフライパンに水200mlを用意する。`,
+`【蒸す】蒸気が上がったら食材を並べ、中火で${mainName.includes("肉")||mainName.includes("魚")?"12〜15":"8〜10"}分蒸す。竹串がスッと通れば完了。`,
+`【タレ・仕上げ】${condiment}大さじ1.5・ごま油小さじ1・おろし生姜少々を合わせてタレを作り、蒸した食材にかけて完成。`,
+]};
+case “deepfry”: return { cookingMethod:“deepfry”, steps:[
+`【下準備・下味】${mainName}は${mainCut}に切り、塩・こしょうで下味をつけて10分おく。揚げ油を3cm深さに入れ170〜180℃に熱する（菜箸を入れて細かい泡が目安）。`,
+`【揚げる】片栗粉を全体にまぶして油に入れ、触らずに2分→上下を返して1.5分。最後に強火で30秒揚げ、衣をサクッとさせる。`,
+`【仕上げ】油をよく切りお皿に盛る。${condiment}ベースのソースまたは塩で召し上がれ。`,
+]};
+case “bake”: return { cookingMethod:“bake”, steps:[
+`【下準備】オーブンを200℃に予熱。${mainName}は${mainCut}に切る。${subCutTxt}。耐熱皿にオリーブ油を薄く塗る。`,
+`【組み立て・焼く】食材を耐熱皿に並べ、塩・こしょう・${condiment}をかける。アルミホイルで覆い200℃で15分→ホイルを外しこんがり焼き色がつくまでさらに10分焼く。`,
+`【仕上げ】焦げ目がついたら取り出す。チーズをのせて2〜3分追加で焼くとさらに美味。`,
+]};
+case “grill”: return { cookingMethod:“grill”, steps:[
+`【下準備・下味】${mainName}は${mainCut}に切り、${condiment}大さじ1・みりん小さじ2・塩少々で10分漬け込む。${subCutTxt}。`,
+`【焼く】フライパンを中火で熱し油少量を引く。${mainName}を入れて中火で3分→焼き色がついたら裏返し弱火で3分、蓋をして蒸し焼きにする。`,
+`【仕上げ】残りの食材をさっと炒め合わせて完成。表面に照りが出るよう仕上げの${condiment}を少々かける。`,
+]};
+case “soup”: return { cookingMethod:“soup”, steps:[
+`【下準備】${mainName}は${mainCut}に切る。${subCutTxt}。鍋に水500ml・だしの素小さじ1を入れ中火にかける。`,
+`【煮る】沸騰したらアクをすくい、${mainName}と固い野菜を入れて中火で8分。やわらかくなったら残りの食材を加えさらに3分煮る。`,
+`【味付け・仕上げ】${condiment}大さじ1〜1.5で味を整える（みそは溶き入れる）。沸騰直前で火を止めてお椀によそって完成。`,
+]};
+default: return { cookingMethod:“default”, steps:[
+`【下準備】${mainName}は${mainCut}に切る。${subCutTxt}。`,
+`【加熱】フライパンに油大さじ1を中火で熱し、${mainName}から炒め始める。火が通ったら残りの食材を加えて全体に油をなじませる。`,
+`【味付け・仕上げ】${condiment}大さじ1〜1.5・塩こしょうで調味し、${genre}らしい風味に仕上げて完成。`,
+]};
+}
+}
+
+/** 調理法の工程番号と連動した離乳食取り分けアドバイスを生成 */
+function genBabyAdvice(childStage, cookingMethod, usedItems) {
+if (!childStage || childStage === “none” || childStage === “toddler” ||
+childStage === “growing” || childStage === “iron_kid” || childStage === “brain”) {
+return null;
+}
+const softVegs  = [“人参”,“じゃがいも”,“さつまいも”,“かぼちゃ”,“大根”,“ほうれん草”,“小松菜”,“豆腐”,“厚揚げ”,“ブロッコリー”];
+const meatNames = [“豚肉”,“鶏もも肉”,“鶏むね肉”,“牛肉”,“ひき肉”,“鮭”,“たら”,“さば”];
+const vegItems  = (usedItems||[]).filter(i => softVegs.includes(i.name));
+const meatItems = (usedItems||[]).filter(i => meatNames.includes(i.name));
+const mainVeg   = vegItems[0]?.name || (usedItems||[])[0]?.name || “やわらかい食材”;
+const mainMeat  = meatItems[0]?.name;
+
+const methodHints = {
+simmer:  “【工程2】の煮込み中、味付け（工程3）の直前に取り出す。煮汁ごとすくうと旨味たっぷり。”,
+stirfry: “【工程2】調味料を入れる前に取り分ける。少量の水を加えて弱火で1〜2分煮直すとやわらかく仕上がる。”,
+steam:   “【工程2】蒸し上がり直後、タレをかける前に取り出す。蒸し料理は栄養が逃げにくく離乳食向き◎”,
+deepfry: “揚げずに【工程1】の段階で取り分け、だし汁で別途やわらかく煮る。揚げ物は消化しにくくNG。”,
+bake:    “【工程2】焼き上がり後に取り分け、フォークで潰す。焦げた部分は除いて。”,
+grill:   “【工程2】焼き上がり後に取り分け、少量の水で小鍋にて煮直すとやわらかい。”,
+soup:    “【工程3】仕上げの味付け前にすくい出す。スープ分も使えて栄養UP。”,
+default: “調味料を加える前の段階（工程2）に取り分ける。”,
+};
+const hint = methodHints[cookingMethod] || methodHints.default;
+
+const stageMap = {
+early: () => {
+const target = vegItems.length > 0 ? vegItems.map(i=>i.name).join(”・”) : mainVeg;
+return `【離乳食初期】${hint} ${target}を裏ごし/ブレンダーでなめらかなペーストに。${mainMeat?"肉類はまだNG。":""}塩・調味料は不要。`;
+},
+mid: () => {
+const target = vegItems.length > 0 ? vegItems.map(i=>i.name).join(”・”) : mainVeg;
+return `【離乳食中期】${hint} ${target}をフォークで7〜8mm角を目安につぶす。${mainMeat?mainMeat+"はよく加熱後に細かく刻んで少量OK。":""}味付け前取り分けが鉄則。`;
+},
+late: () => {
+return `【離乳食後期】${hint} ${mainVeg}は歯茎でつぶせる固さに。5〜7mm角に切り分けると食べやすい。${mainMeat?mainMeat+"は薄く小さく切って。":""}`;
+},
+final: () => {
+return `【離乳食完了期】${hint} 大人の取り分けから。${mainVeg}は一口サイズ（1〜1.5cm角）。${mainMeat?mainMeat+"は小さく切り分けて。":""}塩分量は大人の1/3以下が目安。`;
+},
+};
+return stageMap[childStage]?.() || null;
+}
+
+/** 最終的な除外名セットを構築（調味料連動込み） */
+function buildExcludeSet(excludeNames, excludeCondiments) {
+if (!excludeCondiments) return excludeNames;
+const condiments = […new Set(excludeNames.flatMap(n => getRelatedCondiments(n)))];
+return […new Set([…excludeNames, …condiments])];
+}
+
+/**
+
+- 献立候補を生成
+- @param {Object[]} fresh     - 生鮮在庫
+- @param {Object[]} staple    - 常備品
+- @param {string}   genre     - ジャンル
+- @param {string[]} excNames  - 除外食材名
+- @param {boolean}  stockOnly - trueなら在庫のみモード
+- @param {string}   keyword   - ★ キーワード指定（空文字=おまかせ）
+  */
+  function genCandidates(fresh, staple, genre, excNames, stockOnly, keyword = “”) {
+  const allExclude = excNames;
+  const pool = fresh.filter(i => daysLeft(i.expiry) >= 0 && !allExclude.includes(i.name));
+  if (!pool.length && !keyword) return [];
+
+const stapleNames = staple.map(s => s.name);
+const byName = {};
+for (const item of sortByExpiry(pool)) { if (!byName[item.name]) byName[item.name] = item; }
+const uniquePool = Object.values(byName);
+
+const styles  = GENRE_STYLES[genre] || GENRE_STYLES[“和”];
+
+// ★ キーワード検索モード
+if (keyword.trim()) {
+const kw = keyword.trim();
+// キーワードが在庫食材名と一致するか調べる
+const kwItem = uniquePool.find(i => i.name.includes(kw) || kw.includes(i.name));
+
+```
+return Array.from({ length: 3 }, (_, i) => {
+  const style = styles[Math.floor(Math.random() * styles.length)];
+  if (kwItem) {
+    // キーワードが在庫食材 → 通常の食材ベース提案（キーワード食材を必ずメインに）
+    const others = uniquePool.filter(n => n.name !== kwItem.name).sort(()=>Math.random()-0.5);
+    const sub    = others[i % Math.max(others.length, 1)];
+    const name   = sub ? `${kwItem.name}と${sub.name}の${style}` : `${kwItem.name}の${style}`;
+    return { id:i, name, genre, mainItem:kwItem, stockOnly, keyword:kw };
+  } else {
+    // キーワードが料理名 → 料理名を軸にして在庫食材を添える
+    const sub = uniquePool[i % Math.max(uniquePool.length, 1)];
+    const suffixes = ["風","アレンジ","仕立て","〜在庫食材バージョン〜"];
+    const suffix   = suffixes[i % suffixes.length];
+    const name = sub
+      ? `${kw}（${sub.name}入り）${suffix}`
+      : `${kw}${suffix}`;
+    return { id:i, name, genre, mainItem:sub || null, stockOnly, keyword:kw, isKeywordDish:true };
+  }
+});
+```
+
+}
+
+// ★ おまかせモード（従来通り）
+const urgentItem = getMostUrgent(pool, allExclude);
+const others     = uniquePool.filter(i => i.name !== urgentItem?.name).sort(()=>Math.random()-0.5);
+
+return Array.from({ length: Math.min(3, uniquePool.length) }, (_, i) => {
+const style = styles[Math.floor(Math.random()*styles.length)];
+const main  = urgentItem || uniquePool[i % uniquePool.length];
+const sub   = others[i % Math.max(others.length, 1)];
+const name  = sub && sub.name !== main.name ? `${main.name}と${sub.name}の${style}` : `${main.name}の${style}`;
+return { id:i, name, genre, mainItem:main, stockOnly };
+});
+}
+
+/** レシピ詳細を生成する（調理法マトリクス駆動版） */
+function genRecipe(candidate, fresh, staple, excNames, stockOnly, concerns, childStage) {
+const pool     = fresh.filter(i => daysLeft(i.expiry)>=0 && !excNames.includes(i.name));
+const mainItem = candidate.mainItem;
+const others   = mainItem
+? pool.filter(i => i.name !== mainItem.name).sort(()=>Math.random()-0.5).slice(0,3)
+: pool.sort(()=>Math.random()-0.5).slice(0,4);
+const usedItems = mainItem ? [mainItem, …others] : others;
+
+// 調理法を判定
+const cookingMethod = detectCookingMethod(candidate.name, candidate.keyword || “”);
+
+// 調理法に適した調味料を選択
+const stapleNames = staple.map(s => s.name);
+const condimentPrio = {
+simmer:  [“醤油”,“みりん”,“味噌”,“だしの素”],
+stirfry: [“ごま油”,“醤油”,“サラダ油”],
+steam:   [“ごま油”,“醤油”],
+deepfry: [“醤油”,“塩”],
+bake:    [“バター”,“チーズ”,“醤油”],
+grill:   [“醤油”,“みりん”,“塩”],
+soup:    [“味噌”,“醤油”,“だしの素”],
+default: [“醤油”,“サラダ油”,“ごま油”],
+};
+const prioList = condimentPrio[cookingMethod] || condimentPrio.default;
+const usableCondiment = prioList.find(c =>
+!excNames.includes(c) && (!stockOnly || stapleNames.includes(c))
+) || “醤油”;
+
+// 材料リスト（切り方ヒント付き）
+const ings = [
+…usedItems.map(i => ({
+name:     i.name,
+baseQty:  Math.max(0.5, Math.ceil(i.qty / 2)),
+unit:     i.unit,
+emoji:    i.emoji,
+isUrgent: i.id === candidate.mainItem?.id,
+cutStyle: getCutStyle(i.name),
+})),
+{ name:“塩・こしょう”,   baseQty:1, unit:“適量”,  emoji:“🧂”, isUrgent:false },
+{ name:usableCondiment, baseQty:2, unit:“大さじ”, emoji:“🫙”, isUrgent:false },
+];
+
+// 調理法に応じた精密3ステップを生成
+const { steps, cookingMethod: confirmedMethod } = buildSteps(
+cookingMethod, mainItem, others, usableCondiment, candidate.genre
+);
+
+const urgentDays = mainItem ? daysLeft(mainItem.expiry) : null;
+const urgentNote = mainItem
+? `期限が${urgentDays===0?"今日":"あと"+urgentDays+"日"}の【${mainItem.name}】を優先して使用しています。`
+: null;
+const keywordNote = candidate.keyword
+? `「${candidate.keyword}」のキーワードで提案しました。`
+: null;
+const concernAdv = concerns.length > 0
+? ADULT_CONCERNS.find(c => c.id === concerns[0])?.advice
+: null;
+// 離乳食：調理法の工程番号と連動した具体的な取り分けアドバイス
+const isChildGrowth = [“toddler”,“growing”,“iron_kid”,“brain”].includes(childStage);
+const childAdv = isChildGrowth
+? CHILD_STAGES.find(b => b.id === childStage)?.advice
+: genBabyAdvice(childStage, confirmedMethod, usedItems);
+const stockNote = stockOnly ? “✅ 今ある在庫だけで作れる献立です。買い足し不要！” : null;
+
+return {
+name: candidate.name, genre: candidate.genre, cookingMethod: confirmedMethod,
+ingredients: ings, steps, usedItems,
+urgentNote, keywordNote, concernAdv, childAdv, childStage, stockNote,
+};
+}
+
+/* ══════════════════════════════════════════════════════════════
+MENU  ★ 在庫のみモード追加
+══════════════════════════════════════════════════════════════ */
+function MenuScreen({ fresh, staple, concerns, childStage, targetSlot, onBook, onClearTarget }) {
+const [step,               setStep]               = useState(“idle”);
+const [genre,              setGenre]              = useState(“和”);
+const [excludeNames,       setExcludeNames]       = useState([]);
+const [excludeCondiments,  setExcludeCondiments]  = useState(false);
+const [stockOnly,          setStockOnly]          = useState(false); // ★ 在庫のみモード
+const [keyword,            setKeyword]            = useState(””);    // ★ キーワード検索
+const [candidates,         setCandidates]         = useState([]);
+const [recipe,             setRecipe]             = useState(null);
+const [servings,           setServings]           = useState(2);
+const [showModal,          setShowModal]          = useState(false);
+const [cooked,             setCooked]             = useState(false);
+const [showSchedulePicker, setShowSchedulePicker] = useState(false); // ★ 予定追加ピッカー
+const [pickerDay,          setPickerDay]          = useState(“today”);
+const [pickerSlot,         setPickerSlot]         = useState(“晩”);
+const [, setFresh] = useLS(“skc_fresh”, fresh);
+
+const allExclude = buildExcludeSet(excludeNames, excludeCondiments);
+const availablePool = fresh.filter(i => daysLeft(i.expiry)>=0 && !allExclude.includes(i.name));
+const mostUrgent    = getMostUrgent(fresh, allExclude);
+
+const makeList = () => {
+setStep(“gen-list”); setRecipe(null); setCooked(false);
+setTimeout(() => {
+const cands = genCandidates(fresh, staple, genre, allExclude, stockOnly, keyword);
+if (!cands.length) { setStep(“idle”); return; }
+setCandidates(cands); setStep(“list”);
+}, 1800);
+};
+
+const pickCandidate = c => {
+setStep(“gen-recipe”);
+setTimeout(() => { setRecipe(genRecipe(c, fresh, staple, allExclude, stockOnly, concerns, childStage)); setStep(“recipe”); }, 3000);
+};
+
+const handleBook = (day, slot) => {
+if (!recipe) return;
+onBook(day, slot, {…recipe, servings});
+onClearTarget(); setShowSchedulePicker(false); setStep(“idle”); setRecipe(null);
+};
+
+// ★ 消込数量 state: { [itemName]: number }
+const [consumeQty, setConsumeQty] = useState({});
+
+// recipe が変わったら初期値をセット（推奨量 = baseQty * servings）
+useEffect(() => {
+if (!recipe) return;
+const init = {};
+recipe.usedItems.forEach(i => {
+const ing = recipe.ingredients.find(g => g.name === i.name);
+const recommended = ing ? Math.round(ing.baseQty * servings * 10) / 10 : Math.ceil(i.qty / 2);
+init[i.name] = recommended;
+});
+setConsumeQty(init);
+}, [recipe, servings]);
+
+const handleCookDone = () => {
+if (!recipe) return;
+setFresh(prev => {
+let u=[…prev];
+recipe.usedItems.forEach(used => {
+const qty = consumeQty[used.name] ?? Math.ceil((prev.find(i=>i.id===used.id)?.qty||used.qty)/2);
+if (qty > 0) u = deductEarliest(u, used.name, qty);
+});
+return u;
+});
+setShowModal(false); setCooked(true);
+};
+
+const TITLE = { idle:“献立を作る”,“gen-list”:“考え中…”,“list”:“献立候補”,“gen-recipe”:“生成中…”,“recipe”:“レシピ詳細” };
+
+return (
+<div className="p-4 space-y-4">
+<div className="flex items-center gap-3">
+{(step===“list”||step===“recipe”) && (
+<button onClick={()=>setStep(step===“recipe”?“list”:“idle”)} className=“w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center active:scale-90”>
+<ArrowLeft size={16} className="text-gray-600"/>
+</button>
+)}
+<div className="flex-1">
+<h2 className="text-xl font-black text-gray-800">{TITLE[step]}</h2>
+{targetSlot && <p className="text-xs text-orange-500 font-medium mt-0.5">{targetSlot.day===“today”?“今日”:targetSlot.day===“tomorrow”?“明日”:targetSlot.day}の{targetSlot.slot}に予約</p>}
+</div>
+</div>
+
+```
+  {/* Step pills */}
+  <div className="flex items-center gap-2">
+    {["候補を出す","レシピ確認"].map((label,i) => {
+      const active=(i===0&&["list","gen-list"].includes(step))||(i===1&&["recipe","gen-recipe"].includes(step));
+      return <div key={i} className="flex items-center gap-2"><span className={`text-xs font-bold px-3 py-1.5 rounded-full ${active?"bg-orange-400 text-white":"bg-gray-100 text-gray-400"}`}>{i+1} {label}</span>{i===0&&<ChevronRight size={13} className="text-gray-300"/>}</div>;
+    })}
+  </div>
+
+  {/* IDLE */}
+  {step==="idle" && (
+    <div className="space-y-4">
+
+      {/* ★ 献立モード切り替え */}
+      <div className="bg-white border border-gray-200 rounded-2xl p-3 space-y-2">
+        <p className="text-xs font-bold text-gray-600">献立生成モード</p>
+        <div className="flex gap-2">
+          <button onClick={()=>setStockOnly(false)}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold border-2 transition-all ${!stockOnly?"border-orange-400 bg-orange-50 text-orange-600":"border-gray-200 text-gray-500"}`}>
+            🛒 在庫消費優先<br/><span className="text-[10px] font-normal opacity-70">買い足しあり</span>
+          </button>
+          <button onClick={()=>setStockOnly(true)}
+            className={`flex-1 py-2.5 rounded-xl text-xs font-bold border-2 transition-all ${stockOnly?"border-green-400 bg-green-50 text-green-600":"border-gray-200 text-gray-500"}`}>
+            🏠 在庫のみで作る<br/><span className="text-[10px] font-normal opacity-70">買い足しなし</span>
+          </button>
+        </div>
+        {stockOnly && (
+          <div className="bg-green-50 border border-green-200 rounded-xl p-2 text-[10px] text-green-700 font-medium">
+            ✅ 現在の在庫＋常備品だけで作れる献立を提案します
+          </div>
+        )}
+      </div>
+
+      {/* ★ アレルゲン除外パネル */}
+      <AllergenPanel
+        excludeNames={excludeNames} setExcludeNames={setExcludeNames}
+        excludeCondiments={excludeCondiments} setExcludeCondiments={setExcludeCondiments}
+      />
+
+      {/* 期限優先通知 */}
+      {mostUrgent && (
+        <div className={`rounded-2xl p-3 border-2 flex items-start gap-2 ${daysLeft(mostUrgent.expiry)<=1?"bg-red-50 border-red-300":"bg-amber-50 border-amber-200"}`}>
+          <span className="text-base flex-shrink-0">{daysLeft(mostUrgent.expiry)<=1?"🚨":"⚠️"}</span>
+          <div>
+            <p className={`text-xs font-bold ${daysLeft(mostUrgent.expiry)<=1?"text-red-700":"text-amber-700"}`}>期限優先アルゴリズムが有効</p>
+            <p className="text-xs text-gray-600 mt-0.5"><span className="font-bold">【{mostUrgent.name}】</span>（{daysLeft(mostUrgent.expiry)===0?"今日":daysLeft(mostUrgent.expiry)===1?"明日":`残${daysLeft(mostUrgent.expiry)}日`}）をメイン食材として固定します。</p>
+          </div>
+        </div>
+      )}
+
+      {/* ★ キーワード検索欄 */}
+      <div className="bg-white border border-gray-200 rounded-2xl p-3 space-y-2">
+        <p className="text-xs font-bold text-gray-600 flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-orange-400"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          キーワード検索（任意）
+        </p>
+        <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2.5 focus-within:border-orange-400 bg-gray-50">
+          <input
+            type="text"
+            className="flex-1 text-sm bg-transparent focus:outline-none"
+            placeholder="例：オムライス、ハンバーグ、キャベツ"
+            value={keyword}
+            onChange={e => setKeyword(e.target.value)}
+          />
+          {keyword && (
+            <button onClick={()=>setKeyword("")}>
+              <X size={13} className="text-gray-400"/>
+            </button>
+          )}
+        </div>
+        {keyword ? (
+          <p className="text-[10px] text-orange-500 font-medium px-1">
+            🔍「<span className="font-bold">{keyword}</span>」を優先した献立を提案します
+          </p>
+        ) : (
+          <p className="text-[10px] text-gray-400 px-1">空欄の場合は在庫・期限から自動提案します</p>
+        )}
+      </div>
+
+      {/* ジャンル */}
+      <div>
+        <p className="text-xs text-gray-500 mb-2 font-medium">ジャンルを選んでください</p>
+        <div className="grid grid-cols-4 gap-2">
+          {GENRES.map(g=>(
+            <button key={g} onClick={()=>setGenre(g)} className={`py-3 rounded-2xl text-center active:scale-95 ${genre===g?`bg-gradient-to-br ${GENRE_COLORS[g]} shadow-md`:"bg-gray-100"}`}>
+              <div className="text-lg">{GENRE_EMOJI[g]}</div>
+              <div className={`text-xs font-bold mt-0.5 ${genre===g?"text-white":"text-gray-600"}`}>{g}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {concerns.length>0 && (
+        <div className="flex flex-wrap gap-2">{concerns.map(cid=>{const c=ADULT_CONCERNS.find(x=>x.id===cid);return c?<span key={cid} className="text-xs bg-blue-50 text-blue-600 border border-blue-100 px-3 py-1.5 rounded-full font-medium">{c.emoji} {c.label}</span>:null;})}</div>
+      )}
+
+      <button onClick={makeList} disabled={availablePool.length===0}
+        className="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 text-white font-black text-base shadow-lg active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2">
+        <Sparkles size={18}/>
+        {allExclude.length>0 ? `${allExclude.length}品除外して献立を提案` : stockOnly?"在庫のみで献立を3つ提案":"期限優先で献立を3つ提案"}
+      </button>
+      {availablePool.length===0 && <p className="text-center text-xs text-red-400 font-medium">使用可能な食材がありません</p>}
+    </div>
+  )}
+
+  {/* GEN-LIST */}
+  {step==="gen-list" && (
+    <div className="bg-orange-50 rounded-3xl p-8 text-center space-y-4">
+      <div className="text-5xl animate-bounce">🤔</div>
+      <p className="text-orange-700 font-bold">
+        {keyword
+        ? `「${keyword}」を使った献立を考えています...`
+        : stockOnly ? "在庫のみで作れる献立を考えています..."
+        : "期限の近い食材を優先して献立を考えています..."}
+      </p>
+      <div className="flex justify-center gap-1.5">{[0,1,2].map(i=><div key={i} className="w-2 h-2 rounded-full bg-orange-400 animate-bounce" style={{animationDelay:`${i*0.2}s`}}/>)}</div>
+    </div>
+  )}
+
+  {/* LIST */}
+  {step==="list" && (
+    <div className="space-y-3">
+      {allExclude.length>0 && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 flex items-start gap-2">
+          <ShieldAlert size={13} className="text-red-500 mt-0.5 flex-shrink-0"/>
+          <p className="text-xs text-red-700"><span className="font-bold">{allExclude.slice(0,4).map(n=>`【${n}】`).join("")}{allExclude.length>4?`他${allExclude.length-4}品`:""}</span>を除外した献立を提案しています。</p>
+        </div>
+      )}
+      {stockOnly && <div className="bg-green-50 border border-green-200 rounded-xl p-2.5 flex items-center gap-2"><span className="text-sm">🏠</span><p className="text-xs text-green-700 font-medium">今ある在庫だけで作れる献立です</p></div>}
+      {mostUrgent && <div className="bg-orange-50 border border-orange-200 rounded-xl p-2.5 flex items-center gap-2"><span className="text-sm">📌</span><p className="text-xs text-orange-700 font-medium"><span className="font-black">【{mostUrgent.name}】</span>を全候補に使用（期限：{daysLeft(mostUrgent.expiry)===0?"今日":daysLeft(mostUrgent.expiry)===1?"明日":`残${daysLeft(mostUrgent.expiry)}日`}）</p></div>}
+      <p className="text-sm text-gray-500">どの献立を作りますか？</p>
+      {candidates.map((c,i)=>(
+        <div key={c.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+          <div className="flex items-start gap-3 mb-3">
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${GENRE_COLORS[c.genre]} flex items-center justify-center text-lg flex-shrink-0`}>{GENRE_EMOJI[c.genre]}</div>
+            <div className="flex-1"><span className="text-xs font-bold text-gray-400">{i+1}つ目の提案</span><h3 className="font-black text-gray-800 text-base leading-snug">{c.name}</h3></div>
+          </div>
+          <button onClick={()=>pickCandidate(c)} className={`w-full py-2.5 rounded-xl bg-gradient-to-r ${GENRE_COLORS[c.genre]} text-white font-bold text-sm active:scale-95 flex items-center justify-center gap-2`}>
+            <ChefHat size={14}/> これを作る → レシピを見る
+          </button>
+        </div>
+      ))}
+      <button onClick={makeList} className="w-full py-3 rounded-2xl border-2 border-dashed border-orange-200 text-orange-400 font-bold text-sm flex items-center justify-center gap-2 active:scale-95">
+        <RefreshCw size={14}/> 別の候補を出す
+      </button>
+    </div>
+  )}
+
+  {/* GEN-RECIPE */}
+  {step==="gen-recipe" && (
+    <div className="bg-orange-50 rounded-3xl p-8 text-center space-y-4">
+      <div className="text-5xl" style={{display:"inline-block",animation:"spin 2s linear infinite"}}>🍳</div>
+      <p className="text-orange-700 font-bold">AIがレシピを考案中...</p>
+      <div className="flex justify-center gap-1.5">{[0,1,2].map(i=><div key={i} className="w-2 h-2 rounded-full bg-orange-400 animate-bounce" style={{animationDelay:`${i*0.2}s`}}/>)}</div>
+    </div>
+  )}
+
+  {/* RECIPE */}
+  {step==="recipe" && recipe && (
+    <div className="space-y-4">
+      {recipe.keywordNote && <div className="bg-violet-50 border-2 border-violet-200 rounded-2xl p-3 flex items-center gap-2"><span className="text-base">🔍</span><p className="text-xs text-violet-700 font-bold">{recipe.keywordNote}</p></div>}
+      {recipe.stockNote && <div className="bg-green-50 border-2 border-green-200 rounded-2xl p-3 flex items-center gap-2"><span className="text-base">🏠</span><p className="text-xs text-green-700 font-bold">{recipe.stockNote}</p></div>}
+      {recipe.urgentNote && <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-3 flex items-start gap-2"><span className="text-base flex-shrink-0">📌</span><p className="text-xs text-red-700 font-medium leading-relaxed">{recipe.urgentNote}</p></div>}
+      {allExclude.length>0 && <div className="bg-green-50 border border-green-200 rounded-2xl p-3 flex items-start gap-2"><ShieldAlert size={13} className="text-green-600 mt-0.5 flex-shrink-0"/><p className="text-xs text-green-700"><span className="font-bold">アレルギー配慮済み：</span>除外食材は一切含まれていません。</p></div>}
+      {recipe.concernAdv && <div className="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-start gap-2"><Sparkles size={13} className="text-blue-500 mt-0.5 flex-shrink-0"/><p className="text-xs text-blue-700"><span className="font-bold">栄養アドバイス：</span>{recipe.concernAdv}</p></div>}
+      {recipe.childAdv && <div className="bg-pink-50 border border-pink-200 rounded-2xl p-3 flex items-start gap-2"><span className="text-sm flex-shrink-0">👶</span><p className="text-xs text-pink-700"><span className="font-bold">取り分けアドバイス：</span>{recipe.childAdv}</p></div>}
+
+      <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-orange-100">
+        <div className={`bg-gradient-to-br ${GENRE_COLORS[recipe.genre]} p-5`}>
+          <p className="text-white/80 text-xs mb-1">生成されたレシピ</p>
+          <h3 className="text-white text-xl font-black leading-tight">{recipe.name}</h3>
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="flex items-center justify-between bg-orange-50 rounded-2xl p-3">
+            <span className="text-sm font-bold text-gray-700 flex items-center gap-1.5"><Users size={14}/> 人数</span>
+            <div className="flex items-center gap-3">
+              <button onClick={()=>setServings(Math.max(1,servings-1))} className="w-8 h-8 rounded-full bg-white shadow flex items-center justify-center active:scale-90"><Minus size={14} className="text-orange-500"/></button>
+              <span className="text-xl font-black text-orange-500 w-8 text-center">{servings}</span>
+              <button onClick={()=>setServings(servings+1)} className="w-8 h-8 rounded-full bg-white shadow flex items-center justify-center active:scale-90"><Plus size={14} className="text-orange-500"/></button>
+            </div>
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-700 text-sm mb-2">材料（{servings}人分）</h4>
+            {recipe.ingredients.map((ing,i)=>(
+              <div key={i} className={`py-1.5 border-b border-gray-50 ${ing.isUrgent?"bg-red-50 -mx-1 px-1 rounded-lg":""}`}>
+                <div className="flex justify-between items-start">
+                  <span className="text-sm text-gray-700 flex items-center gap-1.5">
+                    {ing.emoji} {ing.name}
+                    {ing.isUrgent&&<span className="text-[9px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-black">期限優先</span>}
+                  </span>
+                  <span className="text-sm font-bold text-orange-600 whitespace-nowrap ml-2">
+                    {ing.unit==="適量"?"適量":`${Math.round(ing.baseQty*servings)}${ing.unit}`}
+                  </span>
+                </div>
+                {ing.cutStyle && <p className="text-[10px] text-gray-400 pl-5 mt-0.5">✂ {ing.cutStyle}</p>}
+              </div>
+            ))}
+          </div>
+          <div>
+            <h4 className="font-bold text-gray-700 text-sm mb-3">作り方</h4>
+            {recipe.steps.map((s,i)=>(
+              <div key={i} className="flex gap-3 mb-3">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5"><span className="text-white text-xs font-black">{i+1}</span></div>
+                <p className="text-sm text-gray-600 leading-relaxed flex-1">{s}</p>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 pt-1">
+            {/* ★ 常に両ボタンを表示 */}
+            {cooked ? (
+              <div className="flex items-center justify-center gap-2 py-3 bg-green-50 rounded-2xl"><CheckCircle size={16} className="text-green-500"/><span className="text-sm font-bold text-green-700">在庫を更新しました！</span></div>
+            ) : (
+              <button onClick={()=>setShowModal(true)} className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95">
+                <CheckCircle size={16}/> 今すぐ作る（在庫を消込む）
+              </button>
+            )}
+            {targetSlot ? (
+              <button onClick={()=>handleBook(targetSlot.day, targetSlot.slot)} className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-400 to-cyan-400 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95">
+                <Calendar size={16}/> {targetSlot.day==="today"?"今日":targetSlot.day==="tomorrow"?"明日":targetSlot.day}の{targetSlot.slot}に予約する
+              </button>
+            ) : (
+              <button onClick={()=>setShowSchedulePicker(true)} className="w-full py-3 rounded-2xl bg-gradient-to-r from-blue-400 to-cyan-400 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95">
+                <Calendar size={16}/> 予定に入れる
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {/* ★ 食材別消費量調整モーダル */}
+  {showModal && recipe && (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <h3 className="text-lg font-bold text-gray-800">使用量を確認・調整</h3>
+        <p className="text-xs text-gray-500 leading-relaxed">レシピに基づいた推奨量を初期値に設定しています。実際に使った量に変更できます。</p>
+        <div className="space-y-3">
+          {recipe.usedItems.filter((v,i,a)=>a.findIndex(x=>x.name===v.name)===i).map(item => {
+            const ing = recipe.ingredients.find(g=>g.name===item.name);
+            const recommended = ing ? Math.round(ing.baseQty*servings*10)/10 : Math.ceil(item.qty/2);
+            const currentQty  = consumeQty[item.name] ?? recommended;
+            const isWeight    = ["g","kg","ml"].includes(item.unit);
+            const step        = isWeight ? 10 : 0.5;
+            return (
+              <div key={item.name} className="bg-gray-50 rounded-2xl p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-base">{item.emoji}</span>
+                  <span className="font-bold text-sm text-gray-800 flex-1">{item.name}</span>
+                  <span className="text-[10px] text-gray-400">在庫:{item.qty}{item.unit}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={()=>setConsumeQty(prev=>({...prev,[item.name]:Math.max(0,Math.round((prev[item.name]??recommended)-step*10)/10)}))}
+                    className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center active:scale-90">
+                    <Minus size={13} className="text-orange-500"/>
+                  </button>
+                  <input type="number" min="0" step={step} value={currentQty}
+                    onChange={e=>setConsumeQty(prev=>({...prev,[item.name]:parseFloat(e.target.value)||0}))}
+                    className="flex-1 text-center border border-gray-200 rounded-xl px-2 py-1.5 text-sm font-bold focus:outline-none focus:border-orange-400"/>
+                  <span className="text-xs text-gray-500 w-8 text-left">{item.unit}</span>
+                  <button onClick={()=>setConsumeQty(prev=>({...prev,[item.name]:Math.round((prev[item.name]??recommended)+step*10)/10}))}
+                    className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center active:scale-90">
+                    <Plus size={13} className="text-orange-500"/>
+                  </button>
+                </div>
+                {ing && <p className="text-[10px] text-orange-500 mt-1.5 text-center">レシピ推奨: {recommended}{item.unit}</p>}
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-3">
+          <button onClick={()=>setShowModal(false)} className="flex-1 py-3 rounded-2xl border-2 border-gray-200 text-gray-600 font-semibold text-sm">キャンセル</button>
+          <button onClick={handleCookDone} className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 text-white font-bold text-sm">在庫を消込む</button>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {/* ★ 予定ピッカー */}
+  {showSchedulePicker && recipe && (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+        <h3 className="text-lg font-bold text-gray-800">予定に入れる</h3>
+        <div>
+          <label className="text-xs text-gray-500 mb-1.5 block">日付</label>
+          <div className="flex gap-2">
+            {[{v:"today",l:"今日"},{v:"tomorrow",l:"明日"}].map(d=>(
+              <button key={d.v} onClick={()=>setPickerDay(d.v)}
+                className={`flex-1 py-2 rounded-xl text-sm font-bold border-2 ${pickerDay===d.v?"border-blue-400 bg-blue-50 text-blue-600":"border-gray-200 text-gray-500"}`}>
+                {d.l}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500 mb-1.5 block">食事タイミング</label>
+          <div className="flex gap-2">
+            {["朝","昼","晩"].map(s=>(
+              <button key={s} onClick={()=>setPickerSlot(s)}
+                className={`flex-1 py-2 rounded-xl text-sm font-bold border-2 ${pickerSlot===s?"border-blue-400 bg-blue-50 text-blue-600":"border-gray-200 text-gray-500"}`}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex gap-3">
+          <button onClick={()=>setShowSchedulePicker(false)} className="flex-1 py-3 rounded-2xl border-2 border-gray-200 text-gray-600 font-semibold text-sm">キャンセル</button>
+          <button onClick={()=>handleBook(pickerDay, pickerSlot)} className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-blue-400 to-cyan-400 text-white font-bold text-sm">予約する</button>
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+```
+
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+★ SCHEDULE  (任意日付追加 バグ修正版 v6.2)
+══════════════════════════════════════════════════════════════ */
+function ScheduleScreen({ schedule, setSchedule, fresh, onNavigateToMenu }) {
+const [viewSlot,      setViewSlot]      = useState(null);
+const [showCookModal, setShowCookModal] = useState(null);
+const [cooked,        setCooked]        = useState({});
+const [showDateAdd,   setShowDateAdd]   = useState(false);
+const [newDate,       setNewDate]       = useState(fmt(addDays(today, 2)));
+// ★ スロット予約モーダル用
+const [slotModal,     setSlotModal]     = useState(null);  // { day, slot } or null
+const [slotInput,     setSlotInput]     = useState(””);    // 手動入力テキスト
+const [, setFresh] = useLS(“skc_fresh”, fresh);
+
+const slotKey = (day, slot) => `${day}_${slot}`;
+
+/* ────────────────────────────────────────────────────────
+★ FIX: 表示する日付一覧を schedule から確実に抽出する
+キー形式:
+固定    → “today_朝” / “tomorrow_晩”
+カスタム → “2025-03-23_昼”  または “__date__2025-03-23” (マーカー)
+──────────────────────────────────────────────────────── */
+const fixedDays = [
+{ key: “today”,    label: “今日”, date: today },
+{ key: “tomorrow”, label: “明日”, date: addDays(today, 1) },
+];
+
+// schedule の全キーから YYYY-MM-DD 形式の日付をすべて収集
+const customDateSet = new Set();
+Object.keys(schedule).forEach(k => {
+// “2025-03-23_朝” → “2025-03-23”
+const m1 = k.match(/^(\d{4}-\d{2}-\d{2})(?:_.*)?$/);
+if (m1) customDateSet.add(m1[1]);
+// “__date__2025-03-23” → “2025-03-23”
+const m2 = k.match(/^**date**(\d{4}-\d{2}-\d{2})$/);
+if (m2) customDateSet.add(m2[1]);
+});
+
+// 文字列昇順 = 日付昇順
+const customDays = […customDateSet]
+.sort()
+.map(k => ({ key: k, label: k, date: new Date(k + “T00:00:00”) }));
+
+const allDays = […fixedDays, …customDays];
+
+/* ────────────────────────────────────────────────────────
+★ FIX: 日付追加ハンドラ
+“__date__YYYY-MM-DD” をマーカーとして schedule に保存する。
+これにより customDateSet に確実に追加 → 再レンダリングされ
+その日付の朝・昼・晩枠が即座に表示される。
+──────────────────────────────────────────────────────── */
+const handleAddDate = () => {
+if (!newDate) return;
+setSchedule(prev => ({
+…prev,
+[`__date__${newDate}`]: “**placeholder**”,
+}));
+setNewDate(fmt(addDays(today, 2)));
+setShowDateAdd(false);
+};
+
+const removeSlot = (day,slot) => {
+setSchedule(prev=>{const n={…prev};delete n[slotKey(day,slot)];return n;});
+setViewSlot(null);
+};
+
+const handleCookDone = (day,slot) => {
+const recipe=schedule[slotKey(day,slot)]; if(!recipe) return;
+setFresh(prev=>{
+let u=[…prev];
+(recipe.usedItems||[]).forEach(used=>{
+const half=Math.ceil((prev.find(i=>i.id===used.id)?.qty||used.qty)/2);
+u=deductEarliest(u,used.name,half);
+});
+return u;
+});
+setCooked(prev=>({…prev,[slotKey(day,slot)]:true}));
+setShowCookModal(null);
+};
+
+const viewing = viewSlot ? schedule[slotKey(viewSlot.day,viewSlot.slot)] : null;
+
+if (viewSlot && viewing) {
+const sk = slotKey(viewSlot.day,viewSlot.slot);
+const dayLabel = fixedDays.find(d=>d.key===viewSlot.day)?.label || fmtDate(new Date(viewSlot.day+“T00:00:00”));
+const isManual = viewing?.manual === true;
+return (
+<div className="p-4 space-y-4">
+<div className="flex items-center gap-3">
+<button onClick={()=>setViewSlot(null)} className=“w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center active:scale-90”><ArrowLeft size={16} className="text-gray-600"/></button>
+<div><h2 className="text-xl font-black text-gray-800">予約済みレシピ</h2><p className="text-xs text-orange-500 font-medium">{dayLabel}の{viewSlot.slot}</p></div>
+</div>
+{!isManual && viewing.stockNote && <div className="bg-green-50 border-2 border-green-200 rounded-2xl p-3 flex items-center gap-2"><span>🏠</span><p className="text-xs text-green-700 font-bold">{viewing.stockNote}</p></div>}
+{!isManual && viewing.urgentNote && <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-3 flex items-start gap-2"><span>📌</span><p className="text-xs text-red-700 font-medium">{viewing.urgentNote}</p></div>}
+{!isManual && viewing.concernAdv && <div className="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-start gap-2"><Sparkles size={13} className="text-blue-500 mt-0.5 flex-shrink-0"/><p className="text-xs text-blue-700"><span className="font-bold">栄養アドバイス：</span>{viewing.concernAdv}</p></div>}
+{!isManual && viewing.childAdv && <div className="bg-pink-50 border border-pink-200 rounded-2xl p-3 flex items-start gap-2"><span>👶</span><p className="text-xs text-pink-700"><span className="font-bold">取り分け：</span>{viewing.childAdv}</p></div>}
+<div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-orange-100">
+<div className={`bg-gradient-to-br ${GENRE_COLORS[viewing.genre]||"from-orange-400 to-amber-300"} p-5`}>
+<h3 className="text-white text-xl font-black">{viewing.name}</h3>
+{isManual
+? <p className="text-white/70 text-xs mt-1">✏️ 手動入力</p>
+: <p className="text-white/70 text-xs mt-1">{viewing.servings||2}人分</p>}
+</div>
+<div className="p-4 space-y-4">
+{isManual ? (
+<div className="bg-orange-50 rounded-2xl p-4 text-center space-y-2">
+<p className="text-sm text-gray-600">この献立は手動で登録されました。</p>
+<p className="text-xs text-gray-400">AIレシピ提案を使う場合は献立タブから検索できます。</p>
+</div>
+) : (
+<>
+<div><h4 className="font-bold text-gray-700 text-sm mb-2">材料（{viewing.servings||2}人分）</h4>
+{(viewing.ingredients||[]).map((ing,i)=>(
+<div key={i} className={`py-1.5 border-b border-gray-50 ${ing.isUrgent?"bg-red-50 -mx-1 px-1 rounded-lg":""}`}>
+<div className="flex justify-between items-start">
+<span className="text-sm text-gray-700">{ing.emoji} {ing.name}</span>
+<span className="text-sm font-bold text-orange-600 whitespace-nowrap ml-2">{ing.unit===“適量”?“適量”:`${Math.round(ing.baseQty*(viewing.servings||2))}${ing.unit}`}</span>
+</div>
+{ing.cutStyle && <p className="text-[10px] text-gray-400 pl-5 mt-0.5">✂ {ing.cutStyle}</p>}
+</div>
+))}
+</div>
+<div><h4 className="font-bold text-gray-700 text-sm mb-3">作り方</h4>
+{(viewing.steps||[]).map((s,i)=><div key={i} className="flex gap-3 mb-3"><div className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5"><span className="text-white text-xs font-black">{i+1}</span></div><p className="text-sm text-gray-600 leading-relaxed flex-1">{s}</p></div>)}
+</div>
+</>
+)}
+<div className="space-y-2">
+{cooked[sk] ? <div className="flex items-center justify-center gap-2 py-3 bg-green-50 rounded-2xl"><CheckCircle size={16} className="text-green-500"/><span className="text-sm font-bold text-green-700">調理完了・在庫消込済み</span></div>
+: <button onClick={()=>setShowCookModal({day:viewSlot.day,slot:viewSlot.slot})} className=“w-full py-3.5 rounded-2xl bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95”><CheckCircle size={16}/> 調理完了！在庫を消込む</button>}
+<button onClick={()=>removeSlot(viewSlot.day,viewSlot.slot)} className=“w-full py-3 rounded-2xl border-2 border-dashed border-red-200 text-red-400 font-bold text-sm flex items-center justify-center gap-2 active:scale-95”><Trash2 size={14}/> この予約を削除する</button>
+</div>
+</div>
+</div>
+<ConfirmModal show={!!showCookModal} title=“在庫を消込みますか？”
+message={`「${viewing.name}」の食材を期限が近い方から優先的に差し引きます。よろしいですか？`}
+onOk={()=>handleCookDone(showCookModal.day,showCookModal.slot)} onCancel={()=>setShowCookModal(null)}/>
+</div>
+);
+}
+
+return (
+<div className="p-4 space-y-5">
+<div className="flex items-center justify-between">
+<h2 className="text-xl font-black text-gray-800">献立スケジュール</h2>
+<button onClick={()=>setShowDateAdd(v=>!v)} className=“flex items-center gap-1.5 text-xs bg-blue-50 border border-blue-200 text-blue-600 px-3 py-1.5 rounded-xl font-bold active:scale-95”>
+<Plus size={12}/> 日付を追加
+</button>
+</div>
+
+```
+  {/* ★ スロット予約モーダル: 手動入力 OR AI提案 */}
+  {slotModal && (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-800">献立を予約</h3>
+          <p className="text-xs text-orange-500 font-medium mt-0.5">
+            {slotModal.day==="today"?"今日":slotModal.day==="tomorrow"?"明日":slotModal.day}の{slotModal.slot}
+          </p>
+        </div>
+
+        {/* 手動入力 */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold text-gray-600 block">料理名を入力</label>
+          <div className="flex items-center gap-2 border-2 border-gray-200 rounded-xl px-3 py-2.5 focus-within:border-orange-400">
+            <input
+              type="text"
+              autoFocus
+              className="flex-1 text-sm focus:outline-none"
+              placeholder="例：カレー、肉じゃが、炒め物…"
+              value={slotInput}
+              onChange={e=>setSlotInput(e.target.value)}
+              onKeyDown={e=>{
+                if (e.key==="Enter" && slotInput.trim()) {
+                  setSchedule(prev=>({...prev,[`${slotModal.day}_${slotModal.slot}`]:{ name:slotInput.trim(), genre:"和", ingredients:[], steps:[], usedItems:[], manual:true }}));
+                  setSlotModal(null);
+                }
+              }}
+            />
+            {slotInput && <button onClick={()=>setSlotInput("")}><X size={12} className="text-gray-400"/></button>}
+          </div>
+          <button
+            onClick={()=>{
+              if (!slotInput.trim()) return;
+              setSchedule(prev=>({...prev,[`${slotModal.day}_${slotModal.slot}`]:{ name:slotInput.trim(), genre:"和", ingredients:[], steps:[], usedItems:[], manual:true }}));
+              setSlotModal(null);
+            }}
+            disabled={!slotInput.trim()}
+            className="w-full py-3 rounded-2xl bg-gradient-to-r from-orange-400 to-amber-400 text-white font-bold text-sm disabled:opacity-40 active:scale-95 flex items-center justify-center gap-2"
+          >
+            <CheckCircle size={15}/> この料理名で予約する
+          </button>
+        </div>
+
+        {/* 区切り */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-px bg-gray-200"/>
+          <span className="text-[10px] text-gray-400 font-medium">または</span>
+          <div className="flex-1 h-px bg-gray-200"/>
+        </div>
+
+        {/* AI提案へ遷移 */}
+        <button
+          onClick={()=>{ onNavigateToMenu({day:slotModal.day,slot:slotModal.slot}); setSlotModal(null); }}
+          className="w-full py-3 rounded-2xl bg-gradient-to-r from-violet-400 to-purple-400 text-white font-bold text-sm active:scale-95 flex items-center justify-center gap-2"
+        >
+          <Sparkles size={15}/> AIに献立を提案してもらう
+        </button>
+
+        <button onClick={()=>setSlotModal(null)} className="w-full py-2.5 text-gray-400 text-sm font-medium">キャンセル</button>
+      </div>
+    </div>
+  )}
+
+  {/* ★ 任意日付追加フォーム */}
+  {showDateAdd && (
+    <div className="bg-white border-2 border-blue-200 rounded-2xl p-4 space-y-3 shadow-sm">
+      <h3 className="font-bold text-gray-700 text-sm">任意の日付に献立を追加</h3>
+      <div>
+        <label className="text-xs text-gray-500 mb-1 block">日付を選択</label>
+        <input type="date" min={fmt(addDays(today,2))} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-400" value={newDate} onChange={e=>setNewDate(e.target.value)}/>
+      </div>
+      <div className="flex gap-2">
+        <button onClick={()=>setShowDateAdd(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold">キャンセル</button>
+        <button onClick={handleAddDate} className="flex-1 py-2.5 rounded-xl bg-blue-500 text-white text-sm font-bold">追加する</button>
+      </div>
+    </div>
+  )}
+
+  {allDays.map(({ key:dayKey, label, date }) => {
+    // この日のスロットが少なくとも1つあるか確認
+    const isCustom   = dayKey!=="today" && dayKey!=="tomorrow";
+    // ★ FIX: マーカーキー OR 実際のスロット予約があれば表示
+    const hasMarker  = isCustom && (
+      schedule[`__date__${dayKey}`] !== undefined ||
+      schedule[`${dayKey}_marker`]  !== undefined ||
+      schedule[`${dayKey}_placeholder`] !== undefined
+    );
+    const hasAnySlot = MEAL_SLOTS.some(s => schedule[slotKey(dayKey,s)] !== undefined)
+      || dayKey==="today" || dayKey==="tomorrow" || hasMarker;
+    if (!hasAnySlot) return null;
+
+    return (
+      <div key={dayKey}>
+        <div className="flex items-center gap-2 mb-3">
+          <div className={`text-xs font-black px-3 py-1 rounded-full ${isCustom?"bg-blue-400 text-white":"bg-orange-400 text-white"}`}>
+            {isCustom ? fmtDate(date) : label}
+          </div>
+          {!isCustom && <span className="text-xs text-gray-500">{fmtDate(date)}</span>}
+          {isCustom && <button onClick={()=>{ const next={...schedule}; MEAL_SLOTS.forEach(s=>delete next[slotKey(dayKey,s)]); delete next[`__date__${dayKey}`]; delete next[`${dayKey}_marker`]; delete next[`${dayKey}_placeholder`]; setSchedule(next); }} className="ml-auto text-[10px] text-gray-400 underline">削除</button>}
+        </div>
+        <div className="space-y-2">
+          {MEAL_SLOTS.map(slot => {
+            const sk       = slotKey(dayKey,slot);
+            const book     = schedule[sk];
+            const SlotIcon = SLOT_ICON[slot];
+            return (
+              <div key={slot} className={`rounded-2xl border overflow-hidden shadow-sm ${book?"border-orange-200 bg-white":"border-dashed border-gray-200 bg-gray-50/80"}`}>
+                <div className="flex items-center gap-3 p-3 cursor-pointer active:bg-orange-50/50"
+                  onClick={book
+                    ? ()=>setViewSlot({day:dayKey,slot})
+                    : ()=>{ setSlotModal({day:dayKey,slot}); setSlotInput(""); }
+                  }>
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${book?"bg-orange-100":"bg-gray-100"}`}><SlotIcon size={16} className={book?"text-orange-500":"text-gray-400"}/></div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2"><span className={`text-sm font-bold ${book?"text-gray-800":"text-gray-400"}`}>{slot}</span>{cooked[sk]&&<span className="text-[10px] bg-green-100 text-green-600 px-2 py-0.5 rounded-full font-bold">調理済</span>}</div>
+                    {book
+                      ? <p className="text-xs text-orange-600 font-medium truncate">{book.name}{book.manual?<span className="ml-1 text-[9px] bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded-full">手動</span>:null}</p>
+                      : <p className="text-xs text-gray-400">タップして入力 or AI提案</p>}
+                  </div>
+                  <div className="flex-shrink-0">{book?<ChevronRight size={16} className="text-orange-300"/>:<Plus size={16} className="text-gray-400"/>}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  })}
+</div>
+```
+
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+★ SETTINGS  (年齢廃止 / 成長期タブ追加)
+══════════════════════════════════════════════════════════════ */
+function SettingsScreen({ concerns, setConcerns, childStage, setChildStage }) {
+const [adults, setAdults] = useLS(“skc_adults”, 2);
+const [kids,   setKids]   = useLS(“skc_kids”,   1);
+const [childGroupTab, setChildGroupTab] = useState(“離乳食”); // “離乳食” | “成長期”
+
+const toggleConcern = id => setConcerns(prev => prev.includes(id)?prev.filter(c=>c!==id):[…prev,id]);
+
+const childGroups = [“離乳食”,“成長期”];
+const filteredChildStages = CHILD_STAGES.filter(b => b.id===“none” || b.group===childGroupTab);
+
+const Counter = ({ label, val, onChange, emoji }) => (
+<div className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
+<span className="text-sm text-gray-700 flex items-center gap-2"><span>{emoji}</span>{label}</span>
+<div className="flex items-center gap-3">
+<button onClick={()=>onChange(Math.max(0,val-1))} className=“w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center active:scale-90”><Minus size={13} className="text-gray-500"/></button>
+<span className="text-lg font-black text-orange-500 w-6 text-center">{val}</span>
+<button onClick={()=>onChange(val+1)} className=“w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center active:scale-90”><Plus size={13} className="text-orange-500"/></button>
+</div>
+</div>
+);
+
+return (
+<div className="p-4 space-y-5">
+<h2 className="text-xl font-black text-gray-800">家族設定</h2>
+
+```
+  {/* 家族構成 — 年齢情報なし */}
+  <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4">
+    <h3 className="font-bold text-gray-700 mb-3 flex items-center gap-2"><Users size={15} className="text-orange-500"/>家族構成</h3>
+    <Counter label="大人" val={adults} onChange={setAdults} emoji="🧑"/>
+    <Counter label="子供" val={kids}   onChange={setKids}   emoji="👶"/>
+    <div className="mt-3 bg-orange-50 rounded-xl p-3 text-xs text-orange-700">
+      合計 <span className="font-black text-base">{adults+kids}</span> 名の家族として献立を提案します
+    </div>
+  </div>
+
+  {/* ★ 子どもの食段階（離乳食 + 成長期タブ） */}
+  <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4">
+    <h3 className="font-bold text-gray-700 mb-1 flex items-center gap-2"><span>👶</span>お子さんの食段階・目標</h3>
+    <p className="text-xs text-gray-400 mb-3">選ぶとレシピに取り分け・栄養アドバイスが付きます</p>
+
+    {/* タブ */}
+    <div className="flex bg-gray-100 rounded-xl p-0.5 mb-3 gap-0.5">
+      {childGroups.map(g => (
+        <button key={g} onClick={()=>setChildGroupTab(g)}
+          className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${childGroupTab===g?"bg-white text-orange-500 shadow-sm":"text-gray-500"}`}>
+          {g==="離乳食"?"🍼 離乳食":"🌱 成長期"}
+        </button>
+      ))}
+    </div>
+
+    <div className="flex flex-wrap gap-2">
+      <button onClick={()=>setChildStage("none")}
+        className={`text-xs px-3 py-2 rounded-xl font-medium ${childStage==="none"?"bg-gray-400 text-white":"bg-gray-100 text-gray-600"}`}>
+        なし
+      </button>
+      {filteredChildStages.filter(b=>b.id!=="none").map(b=>(
+        <button key={b.id} onClick={()=>setChildStage(b.id)}
+          className={`text-xs px-3 py-2 rounded-xl font-medium transition-all active:scale-95
+            ${childStage===b.id
+              ? b.group==="成長期" ? "bg-green-400 text-white shadow-md" : "bg-pink-400 text-white shadow-md"
+              : "bg-gray-100 text-gray-600"}`}>
+          {b.emoji} {b.label}
+        </button>
+      ))}
+    </div>
+    {childStage!=="none" && (
+      <div className={`mt-3 border rounded-xl p-3 text-xs leading-relaxed
+        ${CHILD_STAGES.find(b=>b.id===childStage)?.group==="成長期"
+          ? "bg-green-50 border-green-100 text-green-700"
+          : "bg-pink-50 border-pink-100 text-pink-700"}`}>
+        <span className="font-bold">アドバイス例：</span>{CHILD_STAGES.find(b=>b.id===childStage)?.advice}
+      </div>
+    )}
+  </div>
+
+  {/* 大人の食の悩み */}
+  <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4">
+    <h3 className="font-bold text-gray-700 mb-1 flex items-center gap-2"><Tag size={15} className="text-orange-500"/>食の悩み・目的（大人向け）</h3>
+    <p className="text-xs text-gray-400 mb-3">選ぶとレシピに栄養アドバイスが付きます</p>
+    <div className="flex flex-wrap gap-2">
+      {ADULT_CONCERNS.map(c=>(
+        <button key={c.id} onClick={()=>toggleConcern(c.id)}
+          className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl font-medium active:scale-95
+            ${concerns.includes(c.id)?"bg-orange-400 text-white shadow-md":"bg-gray-100 text-gray-600"}`}>
+          {c.emoji} {c.label}
+        </button>
+      ))}
+    </div>
+    {concerns.length>0 && <div className="mt-3 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700"><span className="font-bold">選択中：</span>{concerns.map(id=>ADULT_CONCERNS.find(c=>c.id===id)?.label).filter(Boolean).join("・")}</div>}
+  </div>
+
+  <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4">
+    <h3 className="font-bold text-gray-700 mb-3">アプリについて</h3>
+    <div className="space-y-2 text-xs text-gray-500">
+      <div className="flex justify-between"><span>バージョン</span><span className="font-medium text-gray-700">6.0.0</span></div>
+      <div className="flex justify-between"><span>在庫管理</span><span className="font-medium text-gray-700">期限別個別管理・常時表示削減</span></div>
+      <div className="flex justify-between"><span>AIアルゴリズム</span><span className="font-medium text-orange-500">アレルギー除外 × 期限優先 × 在庫のみモード</span></div>
+    </div>
+  </div>
+</div>
+```
+
+);
+}
+
+/* ══════════════════════════════════════════════════════════════
+APP ROOT
+══════════════════════════════════════════════════════════════ */
+const NAV = [
+{ id:“home”,      label:“ホーム”, icon:Home     },
+{ id:“inventory”, label:“在庫”,   icon:Package  },
+{ id:“menu”,      label:“献立”,   icon:ChefHat  },
+{ id:“schedule”,  label:“予定”,   icon:Calendar },
+{ id:“settings”,  label:“設定”,   icon:Settings },
+];
+
+export default function App() {
+const [tab,        setTab]        = useState(“home”);
+const [fresh,      setFresh]      = useLS(“skc_fresh”,    INIT_FRESH);
+const [staple,     setStaple]     = useLS(“skc_staple”,   INIT_STAPLE);
+const [schedule,   setSchedule]   = useLS(“skc_schedule”, {});
+const [concerns,   setConcerns]   = useLS(“skc_concerns”, []);
+const [childStage, setChildStage] = useLS(“skc_child”,    “none”);
+const [targetSlot, setTargetSlot] = useState(null);
+
+const handleToMenu = slot => { setTargetSlot(slot); setTab(“menu”); };
+const handleBook   = (day,slot,recipe) => { setSchedule(prev=>({…prev,[`${day}_${slot}`]:recipe})); setTab(“schedule”); };
+const scheduledCnt = Object.values(schedule).filter(Boolean).length;
+
+return (
+<div className="min-h-screen bg-[#FFF8F0] flex flex-col max-w-md mx-auto relative">
+<div className="sticky top-0 z-10 bg-white/90 backdrop-blur-md border-b border-orange-100 px-4 py-3 flex items-center justify-between">
+<div className="flex items-center gap-2">
+<div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 to-amber-400 flex items-center justify-center shadow-sm"><UtensilsCrossed size={15} className="text-white"/></div>
+<div><h1 className="text-sm font-black text-gray-800 leading-none">シェア・キッチン</h1><p className="text-[10px] text-orange-400 font-semibold leading-none mt-0.5">コンシェルジュ v6.4</p></div>
+</div>
+<div className="flex items-center gap-1.5 text-xs text-green-600 bg-green-50 px-2.5 py-1 rounded-full">
+<div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"/>オンライン
+</div>
+</div>
+
+```
+  <div className="flex-1 overflow-y-auto pb-24">
+    {tab==="home"      && <HomeScreen fresh={fresh} staple={staple} schedule={schedule} onNavigate={setTab}/>}
+    {tab==="inventory" && <InventoryScreen fresh={fresh} setFresh={setFresh} staple={staple} setStaple={setStaple}/>}
+    {tab==="menu"      && <MenuScreen fresh={fresh} staple={staple} concerns={concerns} childStage={childStage} targetSlot={targetSlot} onBook={handleBook} onClearTarget={()=>setTargetSlot(null)}/>}
+    {tab==="schedule"  && <ScheduleScreen schedule={schedule} setSchedule={setSchedule} fresh={fresh} onNavigateToMenu={handleToMenu}/>}
+    {tab==="settings"  && <SettingsScreen concerns={concerns} setConcerns={setConcerns} childStage={childStage} setChildStage={setChildStage}/>}
+  </div>
+
+  <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-gray-100 px-2 py-2 z-20 shadow-2xl">
+    <div className="flex">
+      {NAV.map(({ id, label, icon:Icon }) => {
+        const active = tab===id;
+        const badge  = id==="schedule" && scheduledCnt>0 ? scheduledCnt : 0;
+        return (
+          <button key={id} onClick={()=>setTab(id)} className="flex-1 flex flex-col items-center gap-0.5 py-1.5 active:scale-90 transition-transform relative">
+            {badge>0 && <span className="absolute top-1 right-2 w-4 h-4 bg-orange-400 text-white text-[9px] font-black rounded-full flex items-center justify-center z-10">{badge}</span>}
+            <div className={`p-1.5 rounded-xl transition-all ${active?"bg-gradient-to-br from-orange-400 to-amber-400 shadow-md":""}`}>
+              <Icon size={18} className={active?"text-white":"text-gray-400"}/>
+            </div>
+            <span className={`text-[10px] font-bold ${active?"text-orange-500":"text-gray-400"}`}>{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+</div>
+```
+
+);
+}
